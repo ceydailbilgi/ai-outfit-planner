@@ -1,3 +1,4 @@
+import { decode } from 'base64-arraybuffer';
 import * as ImagePicker from 'expo-image-picker';
 import { useState } from 'react';
 import {
@@ -16,6 +17,7 @@ import { supabase } from '../../src/lib/supabase';
 
 export default function HomeScreen() {
   const [imageUri, setImageUri] = useState<string | null>(null);
+  const [imageBase64, setImageBase64] = useState<string | null>(null);
   const [loading, setLoading] = useState<boolean>(false);
   const [analyzing, setAnalyzing] = useState<boolean>(false);
 
@@ -28,7 +30,7 @@ export default function HomeScreen() {
 
   const pickImage = async () => {
     const result = await ImagePicker.launchImageLibraryAsync({
-      mediaTypes: ImagePicker.MediaTypeOptions.Images,
+      mediaTypes: ['images'],
       allowsEditing: true,
       aspect: [1, 1],
       quality: 0.7,
@@ -38,6 +40,7 @@ export default function HomeScreen() {
     if (!result.canceled && result.assets[0]) {
       const asset = result.assets[0];
       setImageUri(asset.uri);
+      setImageBase64(asset.base64 ?? null);
       if (asset.base64) {
         handleAnalyzeImage(asset.base64);
       }
@@ -64,21 +67,19 @@ export default function HomeScreen() {
   };
 
   const handleSave = async () => {
-    if (!imageUri || !category) {
+    if (!imageUri || !imageBase64 || !category) {
       Alert.alert('Eksik Bilgi', 'Lütfen bir fotoğraf seçin ve kategoriyi doldurun.');
       return;
     }
 
     setLoading(true);
     try {
-      // 1. Supabase Storage'a Fotoğraf Yükleme
-      const response = await fetch(imageUri);
-      const blob = await response.blob();
+      // 1. Supabase Storage'a Fotoğraf Yükleme (base64 -> ArrayBuffer)
       const fileName = `${Date.now()}.jpg`;
 
-      const { data: storageData, error: storageError } = await supabase.storage
+      const { error: storageError } = await supabase.storage
         .from('closet-images')
-        .upload(fileName, blob);
+        .upload(fileName, decode(imageBase64), { contentType: 'image/jpeg' });
 
       if (storageError) throw storageError;
 
@@ -93,7 +94,10 @@ export default function HomeScreen() {
           category,
           sub_category: subCategory,
           color,
-          seasons: seasons.split(',').map((s) => s.trim()),
+          seasons: seasons
+            .split(',')
+            .map((s) => s.trim())
+            .filter(Boolean),
           warmth_rating: parseInt(warmthRating, 10) || 3,
         },
       ]);
@@ -103,10 +107,12 @@ export default function HomeScreen() {
       Alert.alert('Başarılı', 'Kıyafet gardırobunuza eklendi!');
       // Formu Sıfırla
       setImageUri(null);
+      setImageBase64(null);
       setCategory('');
       setSubCategory('');
       setColor('');
       setSeasons('');
+      setWarmthRating('3');
     } catch (error: any) {
       Alert.alert('Hata', error.message || 'Kayıt sırasında bir hata oluştu.');
     } finally {
