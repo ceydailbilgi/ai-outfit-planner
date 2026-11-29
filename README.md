@@ -1,50 +1,65 @@
-# Welcome to your Expo app 👋
+# AI Outfit Planner
 
-This is an [Expo](https://expo.dev) project created with [`create-expo-app`](https://www.npmjs.com/package/create-expo-app).
+A cross-platform mobile app (React Native + Expo) that digitises your wardrobe. Take or pick a photo of a clothing item and a **Google Gemini** vision model automatically tags it (category, color, seasons, warmth level). The photo is stored in **Supabase Storage** and the item in a **Supabase (PostgreSQL)** table, and you can browse everything in a wardrobe gallery.
 
-## Get started
+> **Status: in development.** Wardrobe management with AI tagging works. Outfit recommendations (the "planner" part) are not built yet, see the roadmap below.
 
-1. Install dependencies
+## Features
+- Pick a photo from the gallery; Gemini analyses it and pre-fills the form (category, sub-category, color, seasons, warmth 1-5).
+- Edit the AI suggestion before saving.
+- Upload the image to Supabase Storage and save the item to the database.
+- Wardrobe screen: two-column gallery with pull-to-refresh.
 
+## Tech stack
+- **App:** React Native, Expo (file-based routing with Expo Router), TypeScript
+- **AI:** Google Gemini API (`@google/generative-ai`), structured JSON output
+- **Backend:** Supabase (PostgreSQL + Storage)
+
+## How it works
+```
+Photo (expo-image-picker)
+   └─► Gemini vision model ──► JSON: category, color, seasons, warmth
+          └─► editable form ──► Supabase Storage (image) + closet_items table (metadata)
+                                       └─► Wardrobe screen (FlatList gallery)
+```
+
+## Getting started
+1. **Install dependencies**
    ```bash
    npm install
    ```
-
-2. Start the app
-
+2. **Create a Supabase project** and run [`supabase/schema.sql`](supabase/schema.sql) in the SQL Editor. It creates the `closet_items` table, the public `closet-images` bucket, and demo access policies.
+3. **Get a Gemini API key** from [Google AI Studio](https://aistudio.google.com/).
+4. **Configure environment variables**
+   ```bash
+   cp .env.example .env
+   ```
+   Then fill in `EXPO_PUBLIC_GEMINI_API_KEY`, `EXPO_PUBLIC_SUPABASE_URL` and `EXPO_PUBLIC_SUPABASE_ANON_KEY`. Optionally set `EXPO_PUBLIC_GEMINI_MODEL` if the default model is retired.
+5. **Run the app**
    ```bash
    npx expo start
    ```
+   Open it in Expo Go on your phone or in an Android / iOS emulator.
 
-In the output, you'll find options to open the app in a
-
-- [development build](https://docs.expo.dev/develop/development-builds/introduction/)
-- [Android emulator](https://docs.expo.dev/workflow/android-studio-emulator/)
-- [iOS simulator](https://docs.expo.dev/workflow/ios-simulator/)
-- [Expo Go](https://expo.dev/go), a limited sandbox for trying out app development with Expo
-
-You can start developing by editing the files inside the **app** directory. This project uses [file-based routing](https://docs.expo.dev/router/introduction).
-
-## Get a fresh project
-
-When you're ready, run:
-
-```bash
-npm run reset-project
+## Project structure
+```
+app/
+  _layout.tsx           # bottom tab navigation
+  (tabs)/index.tsx      # add item: pick photo, AI tagging, save
+  (tabs)/closet.tsx     # wardrobe gallery
+src/lib/
+  gemini.ts             # Gemini vision call + response validation
+  supabase.ts           # Supabase client
+supabase/schema.sql     # database table, storage bucket, demo policies
 ```
 
-This command will move the starter code to the **app-example** directory and create a blank **app** directory where you can start developing.
+## Known limitations
+- **No authentication yet.** Items are not tied to a user, and the demo policies let anyone with the anon key read and add rows. Per-user policies are the next step.
+- **The Gemini API key is bundled into the app** (`EXPO_PUBLIC_` variables are readable by anyone who has the app). Before a public release the call should move to a server, for example a Supabase Edge Function.
+- AI tags can be wrong, which is why the form stays editable.
 
-## Learn more
-
-To learn more about developing your project with Expo, look at the following resources:
-
-- [Expo documentation](https://docs.expo.dev/): Learn fundamentals, or go into advanced topics with our [guides](https://docs.expo.dev/guides).
-- [Learn Expo tutorial](https://docs.expo.dev/tutorial/introduction/): Follow a step-by-step tutorial where you'll create a project that runs on Android, iOS, and the web.
-
-## Join the community
-
-Join our community of developers creating universal apps.
-
-- [Expo on GitHub](https://github.com/expo/expo): View our open source platform and contribute.
-- [Discord community](https://chat.expo.dev): Chat with Expo users and ask questions.
+## Roadmap
+- [ ] Supabase Auth and per-user data
+- [ ] Outfit recommendations based on category, season and warmth
+- [ ] Weather-aware suggestions (`expo-location`)
+- [ ] Move the Gemini call to a backend function

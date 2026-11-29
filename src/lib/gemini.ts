@@ -1,80 +1,64 @@
-
 import { GoogleGenerativeAI } from '@google/generative-ai';
 
 const apiKey = process.env.EXPO_PUBLIC_GEMINI_API_KEY;
+// The model name is configurable because Google retires older models over time.
+const modelName = process.env.EXPO_PUBLIC_GEMINI_MODEL || 'gemini-2.5-flash';
 
-if (!apiKey) {
-  console.warn('Gemini API anahtarı bulunamadı! .env dosyasını kontrol edin.');
-}
-
-// Model adları sık değişiyor. Kullanmadan önce güncel adı buradan doğrula:
-// https://ai.google.dev/gemini-api/docs/deprecations
-const MODEL_NAME = 'gemini-3.5-flash';
-
-const genAI = new GoogleGenerativeAI(apiKey || '');
-
-const CATEGORIES = ['top', 'bottom', 'shoes', 'outerwear', 'accessory'];
-const SEASONS = ['summer', 'winter', 'spring', 'autumn'];
+const VALID_SEASONS = ['summer', 'winter', 'spring', 'autumn'];
 
 export interface ClothingAnalysis {
-  category: string;
+  category: string; // top | bottom | shoes | outerwear | accessory
   sub_category: string;
   color: string;
   seasons: string[];
-  warmth_rating: number;
+  warmth_rating: number; // 1 (very light) to 5 (very warm)
 }
 
-const PROMPT = `Bu fotoğraftaki kıyafeti analiz et ve YALNIZCA şu JSON formatında yanıt ver:
+const PROMPT = `Analyze the clothing item in the image and answer ONLY with JSON in this exact format
+(no other text, no markdown):
 {
   "category": "top | bottom | shoes | outerwear | accessory",
-  "sub_category": "kıyafet türü (örn: t-shirt, jeans, jacket)",
-  "color": "ana renk (ingilizce)",
-  "seasons": ["summer", "winter", "spring", "autumn"] içinden uygun olanlar,
-  "warmth_rating": 1 ile 5 arası tam sayı (1 en ince, 5 en kalın)
+  "sub_category": "type of garment, e.g. t-shirt, jeans, jacket",
+  "color": "main color, in English",
+  "seasons": ["summer", "winter", "spring", "autumn"],
+  "warmth_rating": a number from 1 (very light) to 5 (very warm)
 }`;
 
-// Modelin döndürdüğü veriyi doğrular; geçersiz alanları güvenli varsayılanlara çevirir.
-function normalize(raw: any): ClothingAnalysis {
-  const category = CATEGORIES.includes(raw?.category) ? raw.category : '';
+/** Parse the model's reply and make sure the result has the shape the app expects. */
+function parseAnalysis(text: string): ClothingAnalysis {
+  const cleaned = text.replace(/```json|```/g, '').trim();
+  const raw = JSON.parse(cleaned);
 
-  const seasons = Array.isArray(raw?.seasons)
-    ? raw.seasons.filter((s: unknown) => typeof s === 'string' && SEASONS.includes(s))
-    : [];
-
-  const rating = Math.round(Number(raw?.warmth_rating));
-  const warmth_rating = rating >= 1 && rating <= 5 ? rating : 3;
-
+  const warmth = Number(raw.warmth_rating);
   return {
-    category,
-    sub_category: typeof raw?.sub_category === 'string' ? raw.sub_category : '',
-    color: typeof raw?.color === 'string' ? raw.color : '',
-    seasons,
-    warmth_rating,
+    category: String(raw.category ?? '').toLowerCase().trim(),
+    sub_category: String(raw.sub_category ?? '').toLowerCase().trim(),
+    color: String(raw.color ?? '').toLowerCase().trim(),
+    seasons: Array.isArray(raw.seasons)
+      ? raw.seasons.map((s: unknown) => String(s).toLowerCase()).filter((s: string) => VALID_SEASONS.includes(s))
+      : [],
+    warmth_rating: Number.isFinite(warmth) ? Math.min(5, Math.max(1, Math.round(warmth))) : 3,
   };
 }
 
-export async function analyzeImageWithGemini(
-  base64Image: string,
-  mimeType: string = 'image/jpeg'
-): Promise<ClothingAnalysis> {
+export async function analyzeImageWithGemini(base64Image: string): Promise<ClothingAnalysis> {
+  if (!apiKey) {
+    throw new Error('Gemini API key is missing. Set EXPO_PUBLIC_GEMINI_API_KEY in your .env file.');
+  }
+
+  const genAI = new GoogleGenerativeAI(apiKey);
+  const model = genAI.getGenerativeModel({
+    model: modelName,
+    generationConfig: { responseMimeType: 'application/json' },
+  });
+
+  const imagePart = { inlineData: { data: base64Image, mimeType: 'image/jpeg' } };
+
   try {
-    const model = genAI.getGenerativeModel({
-      model: MODEL_NAME,
-      generationConfig: { responseMimeType: 'application/json' },
-    });
-
-    const imagePart = {
-      inlineData: { data: base64Image, mimeType },
-    };
-
     const result = await model.generateContent([PROMPT, imagePart]);
-    const text = result.response.text();
-
-    // JSON modunda gerek olmamalı ama savunmacı olarak çit işaretlerini temizle.
-    const cleanJson = text.replace(/```json|```/g, '').trim();
-    return normalize(JSON.parse(cleanJson));
+    return parseAnalysis(result.response.text());
   } catch (error) {
-    console.error('Gemini API Hatası:', error);
+    console.error('Gemini API error:', error);
     throw error;
   }
 }
