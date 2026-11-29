@@ -37,13 +37,20 @@ export default function HomeScreen() {
       base64: true,
     });
 
-    if (!result.canceled && result.assets[0]) {
-      const asset = result.assets[0];
-      setImageUri(asset.uri);
-      setImageBase64(asset.base64 ?? null);
-      if (asset.base64) {
-        handleAnalyzeImage(asset.base64);
-      }
+    if (result.canceled) {
+      return;
+    }
+
+    const asset = result.assets[0];
+    if (!asset) {
+      return;
+    }
+
+    setImageUri(asset.uri);
+
+    if (asset.base64) {
+      setImageBase64(asset.base64);
+      handleAnalyzeImage(asset.base64);
     }
   };
 
@@ -87,7 +94,7 @@ export default function HomeScreen() {
         .from('closet-images')
         .getPublicUrl(fileName);
 
-      // 2. Veritabanına Kaydetme
+      // 2. Veritabanına Kaydetme (user_id otomatik olarak auth.uid() ile dolar)
       const { error: dbError } = await supabase.from('closet_items').insert([
         {
           image_url: publicUrlData.publicUrl,
@@ -192,6 +199,13 @@ export default function HomeScreen() {
             <Text style={styles.saveButtonText}>Gardıroba Kaydet</Text>
           )}
         </TouchableOpacity>
+
+        <TouchableOpacity
+          style={styles.signOutButton}
+          onPress={() => supabase.auth.signOut()}
+        >
+          <Text style={styles.signOutText}>Çıkış Yap</Text>
+        </TouchableOpacity>
       </View>
     </ScrollView>
   );
@@ -281,5 +295,17 @@ const styles = StyleSheet.create({
     color: '#fff',
     fontSize: 16,
     fontWeight: 'bold',
+  },
+  signOutButton: {
+    paddingVertical: 14,
+    borderRadius: 12,
+    alignItems: 'center',
+    borderWidth: 1,
+    borderColor: '#adb5bd',
+  },
+  signOutText: {
+    color: '#495057',
+    fontSize: 15,
+    fontWeight: '600',
   },
 });

@@ -1,8 +1,10 @@
--- Run this in the Supabase SQL Editor.
+-- Run this in the Supabase SQL Editor on a new project.
+-- Requires Supabase Auth (email + password) to be enabled.
 
 create table if not exists public.closet_items (
   id            uuid primary key default gen_random_uuid(),
   created_at    timestamptz not null default now(),
+  user_id       uuid not null default auth.uid() references auth.users (id) on delete cascade,
   image_url     text not null,
   category      text not null,
   sub_category  text,
@@ -13,17 +15,33 @@ create table if not exists public.closet_items (
 
 alter table public.closet_items enable row level security;
 
--- DEMO ONLY: the app has no login yet, so the anonymous key may read and insert rows.
--- Replace these with per-user policies (auth.uid() = user_id) once authentication is added.
-create policy "demo: anyone can read closet items"
-  on public.closet_items for select to anon using (true);
-create policy "demo: anyone can add closet items"
-  on public.closet_items for insert to anon with check (true);
+grant usage on schema public to authenticated;
+grant select, insert, update, delete on public.closet_items to authenticated;
 
--- Public storage bucket for the clothing photos.
+-- Each user can only see and change their own items.
+create policy "users read own items"
+  on public.closet_items for select to authenticated
+  using (auth.uid() = user_id);
+
+create policy "users add own items"
+  on public.closet_items for insert to authenticated
+  with check (auth.uid() = user_id);
+
+create policy "users update own items"
+  on public.closet_items for update to authenticated
+  using (auth.uid() = user_id)
+  with check (auth.uid() = user_id);
+
+create policy "users delete own items"
+  on public.closet_items for delete to authenticated
+  using (auth.uid() = user_id);
+
+-- Public storage bucket for the clothing photos (anyone with a URL can view,
+-- only signed-in users can upload).
 insert into storage.buckets (id, name, public)
 values ('closet-images', 'closet-images', true)
 on conflict (id) do nothing;
 
-create policy "demo: anyone can upload closet images"
-  on storage.objects for insert to anon with check (bucket_id = 'closet-images');
+create policy "users upload closet images"
+  on storage.objects for insert to authenticated
+  with check (bucket_id = 'closet-images');
