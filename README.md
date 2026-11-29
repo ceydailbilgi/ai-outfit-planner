@@ -1,65 +1,100 @@
 # AI Outfit Planner
 
-A cross-platform mobile app (React Native + Expo) that digitises your wardrobe. Take or pick a photo of a clothing item and a **Google Gemini** vision model automatically tags it (category, color, seasons, warmth level). The photo is stored in **Supabase Storage** and the item in a **Supabase (PostgreSQL)** table, and you can browse everything in a wardrobe gallery.
-
-> **Status: in development.** Wardrobe management with AI tagging works. Outfit recommendations (the "planner" part) are not built yet, see the roadmap below.
+A mobile closet management app built with React Native (Expo). Take or pick a photo of a clothing item, let Gemini AI describe it, and save it to your digital wardrobe backed by Supabase.
 
 ## Features
-- Pick a photo from the gallery; Gemini analyses it and pre-fills the form (category, sub-category, color, seasons, warmth 1-5).
-- Edit the AI suggestion before saving.
-- Upload the image to Supabase Storage and save the item to the database.
-- Wardrobe screen: two-column gallery with pull-to-refresh.
 
-## Tech stack
-- **App:** React Native, Expo (file-based routing with Expo Router), TypeScript
-- **AI:** Google Gemini API (`@google/generative-ai`), structured JSON output
-- **Backend:** Supabase (PostgreSQL + Storage)
+- Pick a clothing photo from your gallery
+- Automatic analysis with Google Gemini: category, sub-category, color, seasons and warmth rating (1-5)
+- Editable form, so you can correct the AI's suggestions before saving
+- Photos stored in Supabase Storage, item data stored in a Supabase Postgres table
+- Closet tab that lists the saved items
 
-## How it works
+## Tech Stack
+
+- React Native with Expo and Expo Router (file-based routing, tab navigation)
+- TypeScript
+- Supabase (Postgres, Storage)
+- Google Gemini API (`@google/generative-ai`)
+
+## Getting Started
+
+### 1. Clone and install
+
+```bash
+git clone https://github.com/ceydailbilgi/ai-outfit-planner.git
+cd ai-outfit-planner
+npm install
 ```
-Photo (expo-image-picker)
-   └─► Gemini vision model ──► JSON: category, color, seasons, warmth
-          └─► editable form ──► Supabase Storage (image) + closet_items table (metadata)
-                                       └─► Wardrobe screen (FlatList gallery)
+
+### 2. Set up Supabase
+
+1. Create a project at [supabase.com](https://supabase.com).
+2. Open **SQL Editor** and run the contents of `supabase/schema.sql`. It creates the `closet_items` table, the public `closet-images` storage bucket and demo access policies.
+3. Make sure the `anon` role can use the table:
+
+```sql
+grant usage on schema public to anon;
+grant select, insert on public.closet_items to anon;
 ```
 
-## Getting started
-1. **Install dependencies**
-   ```bash
-   npm install
-   ```
-2. **Create a Supabase project** and run [`supabase/schema.sql`](supabase/schema.sql) in the SQL Editor. It creates the `closet_items` table, the public `closet-images` bucket, and demo access policies.
-3. **Get a Gemini API key** from [Google AI Studio](https://aistudio.google.com/).
-4. **Configure environment variables**
-   ```bash
-   cp .env.example .env
-   ```
-   Then fill in `EXPO_PUBLIC_GEMINI_API_KEY`, `EXPO_PUBLIC_SUPABASE_URL` and `EXPO_PUBLIC_SUPABASE_ANON_KEY`. Optionally set `EXPO_PUBLIC_GEMINI_MODEL` if the default model is retired.
-5. **Run the app**
-   ```bash
-   npx expo start
-   ```
-   Open it in Expo Go on your phone or in an Android / iOS emulator.
+4. Copy your **Project URL** and **anon / public key** from **Project Settings → API**.
 
-## Project structure
+### 3. Get a Gemini API key
+
+Create a key in [Google AI Studio](https://aistudio.google.com/apikey).
+
+### 4. Configure environment variables
+
+```bash
+cp .env.example .env
+```
+
+Fill in `.env`:
+
+```
+EXPO_PUBLIC_SUPABASE_URL=https://your-project.supabase.co
+EXPO_PUBLIC_SUPABASE_ANON_KEY=your-anon-key
+EXPO_PUBLIC_GEMINI_API_KEY=your-gemini-key
+```
+
+Never commit `.env`. It is listed in `.gitignore`.
+
+### 5. Run the app
+
+```bash
+npx expo start -c
+```
+
+Scan the QR code with [Expo Go](https://expo.dev/go) on your phone. Your phone and computer must be on the same network. The `-c` flag clears the cache, which you need whenever `.env` changes.
+
+## Project Structure
+
 ```
 app/
-  _layout.tsx           # bottom tab navigation
-  (tabs)/index.tsx      # add item: pick photo, AI tagging, save
-  (tabs)/closet.tsx     # wardrobe gallery
+  _layout.tsx          Root Stack navigator
+  (tabs)/
+    _layout.tsx        Tab navigator
+    index.tsx          Add clothing item screen
+    closet.tsx         Closet list screen
 src/lib/
-  gemini.ts             # Gemini vision call + response validation
-  supabase.ts           # Supabase client
-supabase/schema.sql     # database table, storage bucket, demo policies
+  supabase.ts          Supabase client
+  gemini.ts            Gemini image analysis
+supabase/
+  schema.sql           Database and storage setup
 ```
 
-## Known limitations
-- **No authentication yet.** Items are not tied to a user, and the demo policies let anyone with the anon key read and add rows. Per-user policies are the next step.
-- **The Gemini API key is bundled into the app** (`EXPO_PUBLIC_` variables are readable by anyone who has the app). Before a public release the call should move to a server, for example a Supabase Edge Function.
-- AI tags can be wrong, which is why the form stays editable.
+## Known Limitations
+
+- **No authentication yet.** The Supabase policies are demo-only: anyone with the anon key can read and insert rows. Add login and per-user policies (`auth.uid() = user_id`) before storing real user data.
+- **Gemini availability.** AI analysis requires a Gemini API project that has access to the model. If your project returns a `403` error, the free tier may be unavailable for it; try a key from a different project or enable billing. You can still fill in the form manually.
 
 ## Roadmap
-- [ ] Supabase Auth and per-user data
-- [ ] Outfit recommendations based on category, season and warmth
-- [ ] Weather-aware suggestions (`expo-location`)
-- [ ] Move the Gemini call to a backend function
+
+- User authentication with per-user closets
+- Outfit suggestions based on weather and warmth rating
+- Edit and delete items
+
+## Author
+
+Ceyda İlbilgi
