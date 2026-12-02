@@ -1,27 +1,31 @@
 # AI Outfit Planner
 
-A mobile closet management app built with React Native (Expo). Sign in, take or pick a photo of a clothing item, let Gemini AI describe it, and save it to your private digital wardrobe backed by Supabase.
+Kıyafetlerini fotoğrafla, yapay zekâ (Google Gemini) tanısın, bulunduğun yerin havasına göre kombin önerisi al.
+React Native (Expo) ile yazılmış, Supabase altyapılı bir Android/iOS uygulaması.
 
-## Features
+## Özellikler
 
-- Email and password authentication (Supabase Auth)
-- Each user sees and manages only their own closet (row-level security)
-- Pick a clothing photo from your gallery
-- Automatic analysis with Google Gemini: category, sub-category, color, seasons and warmth rating (1-5)
-- Editable form, so you can correct the AI's suggestions before saving
-- Photos stored in Supabase Storage, item data stored in a Supabase Postgres table
-- Closet tab that lists your saved items
+- E-posta + şifre ile hesap, kodla şifre sıfırlama
+- Kameradan çekme ya da galeriden seçme; fotoğraf 1024 px'e küçültülüp yüklenir
+- Yapay zekâ ile otomatik doldurma: kategori, tür, renk, mevsim, sıcak tutma derecesi (1-5)
+- Gardırop: kategori filtresi, düzenleme ve silme
+- **Bugün** ekranı: hava durumu + otomatik kombin önerisi (üst/alt ya da elbise, gerekirse dış giyim, ayakkabı, aksesuar), “Başka kombin”, “Bunu giydim” ile çeşitlilik
+- Profil: gizlilik politikası, çıkış, **uygulama içinden hesap silme** (Google Play şartı)
+- Güvenlik: Gemini anahtarı sunucuda (Edge Function), fotoğraflar özel bucket'ta ve süreli bağlantılarla gösteriliyor, kullanıcı başına günlük yapay zekâ sınırı
 
-## Tech Stack
+## Mimari
 
-- React Native with Expo and Expo Router (file-based routing, protected routes, tab navigation)
-- TypeScript
-- Supabase (Auth, Postgres, Storage)
-- Google Gemini API (`@google/generative-ai`)
+```
+Uygulama (Expo)  ──►  Supabase Auth / Postgres (RLS) / Storage (özel bucket)
+      │
+      └──►  Edge Function: analyze-clothing  ──►  Google Gemini API   (anahtar burada)
+      └──►  Edge Function: delete-account    (hesap + tüm veriyi siler)
+      └──►  Open-Meteo (hava durumu, anahtarsız)
+```
 
-## Getting Started
+## Kurulum
 
-### 1. Clone and install
+### 1. Depo
 
 ```bash
 git clone https://github.com/ceydailbilgi/ai-outfit-planner.git
@@ -29,72 +33,90 @@ cd ai-outfit-planner
 npm install
 ```
 
-### 2. Set up Supabase
+### 2. Supabase
 
-1. Create a project at [supabase.com](https://supabase.com).
-2. Go to **Authentication** and make sure the **Email** provider is enabled. While developing, you can turn off **Confirm email** so new accounts can sign in immediately. Turn it back on before publishing the app.
-3. Open **SQL Editor** and run the contents of `supabase/schema.sql`. It creates the `closet_items` table, per-user row-level security policies and the public `closet-images` storage bucket.
-4. Copy your **Project URL** and **anon / public key** from **Project Settings → API**.
+1. [supabase.com](https://supabase.com)'da proje oluştur, **Authentication → Email** sağlayıcısını aç.
+2. **SQL Editor**'da `supabase/schema.sql` dosyasını çalıştır.
+   Eski sürümle kurulmuş bir projeyi güncelliyorsan bunun yerine `supabase/migrations/002_play_release.sql` çalıştır.
+3. Edge Function'ları dağıt ve Gemini anahtarını **sunucuya** kaydet ([Supabase CLI](https://supabase.com/docs/guides/cli) gerekir):
+   ```bash
+   supabase login
+   supabase link --project-ref <proje-ref>
+   supabase secrets set GEMINI_API_KEY=<anahtar>      # https://aistudio.google.com/apikey
+   npm run functions:deploy
+   ```
+4. Şifre sıfırlama için **Authentication → Emails → Reset Password** şablonuna `{{ .Token }}` ekle.
 
-### 3. Get a Gemini API key
-
-Create a key in [Google AI Studio](https://aistudio.google.com/apikey).
-
-### 4. Configure environment variables
+### 3. Ortam değişkenleri
 
 ```bash
 cp .env.example .env
 ```
 
-Fill in `.env`:
-
 ```
-EXPO_PUBLIC_SUPABASE_URL=https://your-project.supabase.co
-EXPO_PUBLIC_SUPABASE_ANON_KEY=your-anon-key
-EXPO_PUBLIC_GEMINI_API_KEY=your-gemini-key
+EXPO_PUBLIC_SUPABASE_URL=https://<proje>.supabase.co
+EXPO_PUBLIC_SUPABASE_ANON_KEY=<anon ya da publishable anahtar>
 ```
 
-Never commit `.env`. It is listed in `.gitignore`. Variables prefixed with `EXPO_PUBLIC_` are bundled into the app, so never put a Supabase `service_role` key here.
+`EXPO_PUBLIC_` ile başlayan her şey uygulamanın içine gömülür. Bu yüzden Gemini anahtarı ve Supabase service_role/secret anahtarı **asla** burada olmamalı.
 
-### 5. Run the app
+### 4. Çalıştır
 
 ```bash
 npx expo start -c
 ```
 
-Scan the QR code with [Expo Go](https://expo.dev/go) on your phone. Your phone and computer must be on the same network. The `-c` flag clears the cache, which you need whenever `.env` changes.
+Kamera ve konum gibi yerel modüller için en sağlıklı test yolu bir geliştirme derlemesidir:
+`eas build -p android --profile development`.
 
-Create an account on the login screen, then add your first clothing item.
+## Komutlar
 
-## Project Structure
+| Komut | Ne yapar |
+|---|---|
+| `npm start` | Geliştirme sunucusu |
+| `npm run typecheck` | TypeScript kontrolü |
+| `npm run lint` | ESLint |
+| `npm test` | Kombin mantığı birim testleri |
+| `npm run build:apk` | Telefonda denemek için APK (EAS) |
+| `npm run build:android` | Google Play için `.aab` (EAS) |
+| `npm run submit:android` | `.aab`'yi Play Console dahili test kanalına gönderir |
+| `npm run functions:deploy` | Supabase Edge Function'larını dağıtır |
+
+## Google Play
+
+Yayın adımları, Veri güvenliği formu yanıtları ve mağaza metinleri için: **[docs/PLAY_STORE.md](docs/PLAY_STORE.md)**.
+Gizlilik politikası ve hesap silme sayfaları `docs/` klasöründedir ve GitHub Pages ile yayınlanır.
+
+## Proje yapısı
 
 ```
 app/
-  _layout.tsx          Root Stack navigator, redirects based on auth state
-  login.tsx            Sign in / sign up screen
+  _layout.tsx            Oturum kontrolü, Stack navigasyonu
+  login.tsx              Giriş / kayıt
+  forgot-password.tsx    Kodla şifre sıfırlama
+  item/[id].tsx          Kıyafet düzenle / sil
   (tabs)/
-    _layout.tsx        Tab navigator
-    index.tsx          Add clothing item screen (with sign out)
-    closet.tsx         Closet list screen
-src/lib/
-  supabase.ts          Supabase client
-  gemini.ts            Gemini image analysis
+    index.tsx            Bugün: hava durumu + kombin önerisi
+    closet.tsx           Gardırop
+    add.tsx              Kıyafet ekle (kamera / galeri + yapay zekâ)
+    profile.tsx          Profil, gizlilik, hesap silme
+src/
+  components/            Ortak arayüz bileşenleri, kıyafet formu
+  lib/
+    supabase.ts          Supabase istemcisi
+    ai.ts                analyze-clothing fonksiyonu çağrısı
+    images.ts            Fotoğraf seçme, küçültme, yükleme, süreli URL
+    closet.ts            Kıyafet CRUD
+    outfit.ts            Kombin önerisi (saf mantık, testli)
+    weather.ts, location.ts
 supabase/
-  schema.sql           Database, policies and storage setup
+  schema.sql             Yeni proje şeması
+  migrations/            Mevcut projeyi güncelleme betikleri
+  functions/             Edge Function'lar (Deno)
+docs/                    Gizlilik politikası, hesap silme, Play rehberi
+store/                   Play mağaza ikonu ve öne çıkan görsel
 ```
 
-## Known Limitations
-
-- **Photos are publicly readable by URL.** The `closet-images` bucket is public so images can be displayed easily. Only signed-in users can upload, but anyone who knows an image URL can view it. Move to a private bucket with signed URLs if the photos are sensitive.
-- **Gemini availability.** AI analysis requires a Gemini API project that has access to the model. If your project returns a `403` error, the free tier may be unavailable for it; try a key from a different project or enable billing. You can still fill in the form manually.
-
-## Roadmap
-
-- Outfit suggestions based on weather and warmth rating
-- Edit and delete items
-- Private storage with signed image URLs
-- Password reset flow
-
-## Author
+## Yazar
 
 Ceyda İlbilgi

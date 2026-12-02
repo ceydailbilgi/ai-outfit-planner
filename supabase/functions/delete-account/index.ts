@@ -1,0 +1,43 @@
+// Oturum açmış kullanıcının hesabını ve tüm verisini kalıcı olarak siler.
+// Google Play "uygulama içinden hesap silme" şartı için gereklidir.
+
+import { adminClient, corsHeaders, json, requireUser } from '../_shared/supabase.ts';
+
+const BUCKET = 'closet-images';
+
+Deno.serve(async (req) => {
+  if (req.method === 'OPTIONS') return new Response('ok', { headers: corsHeaders });
+  if (req.method !== 'POST') return json({ error: 'Method not allowed' }, 405);
+
+  const admin = adminClient();
+  const user = await requireUser(req, admin);
+  if (!user) return json({ error: 'Oturum gerekli.' }, 401);
+
+  // 1) Fotoğraflar: kullanıcının klasörü + kayıtlarda geçen (eski sürümden kalma) yollar
+  const paths = new Set<string>();
+
+  const { data: rows } = await admin.from('closet_items').select('image_path').eq('user_id', user.id);
+  for (const row of rows ?? []) if (row.image_path) paths.add(row.image_path);
+
+  for (let offset = 0; ; offset += 1000) {
+    const { data: files, error } = await admin.storage.from(BUCKET).list(user.id, { limit: 1000, offset });
+    if (error || !files?.length) break;
+    for (const f of files) paths.add(`${user.id}/${f.name}`);
+    if (files.length < 1000) break;
+  }
+
+  const all = [...paths];
+  for (let i = 0; i < all.length; i += 100) {
+    const { error } = await admin.storage.from(BUCKET).remove(all.slice(i, i + 100));
+    if (error) console.error('storage remove error', error);
+  }
+
+  // 2) Kullanıcıyı sil. closet_items ve ai_usage "on delete cascade" ile silinir.
+  const { error } = await admin.auth.admin.deleteUser(user.id);
+  if (error) {
+    console.error('delete user error', error);
+    return json({ error: 'Hesap silinemedi, lütfen tekrar dene.' }, 500);
+  }
+
+  return json({ ok: true });
+});

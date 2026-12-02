@@ -1,0 +1,10 @@
+# Supabase CLI ayarları (yalnızca Edge Function dağıtımı için kullanılır).
+project_id = "ai-outfit-planner"
+
+# İki fonksiyon da kullanıcının oturum token'ını kodun içinde doğrular
+# (yeni publishable/secret anahtarlarla uyumlu olması için ağ geçidi kontrolü kapalı).
+[functions.analyze-clothing]
+verify_jwt = false
+
+[functions.delete-account]
+verify_jwt = false
