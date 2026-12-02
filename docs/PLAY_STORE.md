@@ -9,7 +9,7 @@ Kodla ilgili tüm hazırlıklar depoda yapıldı; aşağıdakiler senin hesaplar
 - [ ] Supabase: Edge Function'lar dağıtıldı, `GEMINI_API_KEY` secret'ı tanımlandı
 - [ ] Supabase: şifre sıfırlama e-posta şablonuna `{{ .Token }}` eklendi, "Confirm email" açık
 - [ ] Eski Gemini anahtarı **iptal edildi** (eski sürümler anahtarı uygulamaya gömüyordu)
-- [ ] `docs/*.html` içindeki `ILETISIM_EPOSTASI` gerçek e-posta ile değiştirildi, GitHub Pages açıldı
+- [ ] `docs/*.html` içindeki `Iilbilgiceyda@gmail.com` gerçek e-posta ile değiştirildi, GitHub Pages açıldı
 - [ ] EAS: ortam değişkenleri tanımlandı, `npm run build:android` ile `.aab` üretildi
 - [ ] Play Console: uygulama oluşturuldu, mağaza kaydı / Veri güvenliği / İçerik derecelendirmesi dolduruldu
 - [ ] Kapalı test: en az 12 test kullanıcısı, kesintisiz 14 gün (yeni kişisel hesaplar için)
@@ -38,7 +38,7 @@ Kodla ilgili tüm hazırlıklar depoda yapıldı; aşağıdakiler senin hesaplar
 
 ## 2. Gizlilik politikası sayfaları (GitHub Pages)
 
-1. `docs/privacy-policy.html` ve `docs/delete-account.html` içindeki `ILETISIM_EPOSTASI` yazan yerleri kendi e-posta adresinle değiştir.
+1. `docs/privacy-policy.html` ve `docs/delete-account.html` içindeki `Iilbilgiceyda@gmail.com` yazan yerleri kendi e-posta adresinle değiştir.
 2. GitHub → depo → **Settings → Pages** → Source: `Deploy from a branch`, Branch: `main`, klasör: `/docs`.
 3. Birkaç dakika sonra sayfalar şu adreslerde açılır:
    - `https://ceydailbilgi.github.io/ai-outfit-planner/privacy-policy.html`
