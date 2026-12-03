@@ -6,7 +6,7 @@ Kodla ilgili tüm hazırlıklar depoda yapıldı; aşağıdakiler senin hesaplar
 ## 0. Kontrol listesi (özet)
 
 - [ ] Supabase: `supabase/migrations/002_play_release.sql` çalıştırıldı (yeni projede `schema.sql`)
-- [ ] Supabase: Edge Function'lar dağıtıldı, `GEMINI_API_KEY` secret'ı tanımlandı
+- [ ] Supabase: `suggest-outfit` ve `delete-account` Edge Function'ları dağıtıldı, `GEMINI_API_KEY` secret'ı tanımlandı
 - [ ] Supabase: şifre sıfırlama e-posta şablonuna `{{ .Token }}` eklendi, "Confirm email" açık
 - [ ] Eski Gemini anahtarı **iptal edildi** (eski sürümler anahtarı uygulamaya gömüyordu)
 - [ ] `docs/*.html` içindeki `Iilbilgiceyda@gmail.com` gerçek e-posta ile değiştirildi, GitHub Pages açıldı
@@ -25,7 +25,7 @@ Kodla ilgili tüm hazırlıklar depoda yapıldı; aşağıdakiler senin hesaplar
    supabase link --project-ref <proje-ref>
    supabase secrets set GEMINI_API_KEY=<yeni-gemini-anahtarı>
    # isteğe bağlı:
-   supabase secrets set GEMINI_MODEL=gemini-3.5-flash AI_DAILY_LIMIT=30
+   supabase secrets set AI_DAILY_LIMIT=30
    npm run functions:deploy
    ```
 3. **Gemini anahtarını yenile:** Eski sürüm anahtarı `EXPO_PUBLIC_GEMINI_API_KEY` ile uygulamanın içine gömüyordu; APK'yı açan herkes görebilirdi. [Google AI Studio](https://aistudio.google.com/apikey)'da eski anahtarı sil, yenisini oluştur ve yalnızca yukarıdaki `supabase secrets set` komutuyla kaydet.
@@ -93,6 +93,8 @@ npm run build:android         # Play'e yüklenecek .aab (production)
 | Konum → Yaklaşık konum | Evet (saklanmaz, anlık) | Hayır* | Uygulama işlevi | İsteğe bağlı |
 | Uygulama etkinliği → Diğer kullanıcı içerikleri (kıyafet bilgileri) | Evet | Hayır | Uygulama işlevi | Zorunlu |
 
+Fotoğraflar Google Gemini'ye gönderilmez; Gemini'ye yalnızca kıyafetlerin yazılı bilgileri gider.
+
 \* Supabase, Google Gemini ve Open-Meteo, veriyi bizim adımıza işleyen hizmet sağlayıcılar olduğu için Google'ın tanımına göre “paylaşım” sayılmaz.
 
 - Veriler aktarım sırasında şifreleniyor mu? **Evet** (HTTPS)
@@ -101,14 +103,14 @@ npm run build:android         # Play'e yüklenecek .aab (production)
 ## 6. Mağaza metinleri
 
 **Kısa açıklama (en fazla 80 karakter):**
-> Kıyafetlerini fotoğrafla, yapay zekâ tanısın; havaya göre kombin önerisi al.
+> Gardırobunu dijitalleştir, yapay zekâ stilistten havaya uygun kombin al.
 
 **Tam açıklama:**
 > AI Outfit Planner ile gardırobun cebinde!
 >
-> 👕 Dijital gardırop: Kıyafetlerinin fotoğrafını çek ya da galeriden seç. Yapay zekâ kategorisini, rengini, mevsimini ve ne kadar sıcak tuttuğunu otomatik olarak doldursun.
+> 👕 Dijital gardırop: Kıyafetlerinin fotoğrafını çek ya da galeriden seç; kategorisini, rengini, mevsimini ve ne kadar sıcak tuttuğunu birkaç dokunuşla işaretle.
 >
-> ☀️ Havaya göre kombin: Bulunduğun yerin hava durumuna bakıp gardırobundan bugüne uygun bir kombin önerir. Beğenmezsen tek dokunuşla başka bir kombin gör.
+> ✨ Yapay zekâ stilist: Bulunduğun yerin hava durumuna ve gideceğin yere (günlük, okul, iş, davet, spor, buluşma) göre gardırobundan renkleri uyumlu bir kombin seçer ve neden bu kombini önerdiğini anlatır. Beğenmezsen tek dokunuşla başka bir kombin gör.
 >
 > 🔁 Her gün farklı: “Bunu giydim” dediğin parçaları hatırlar ve sonraki günlerde başka parçaları öne çıkarır.
 >

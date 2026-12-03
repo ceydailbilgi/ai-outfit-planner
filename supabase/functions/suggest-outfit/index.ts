@@ -1,0 +1,172 @@
+// Yapay zekâ stilist: kullanıcının gardırobundan, havaya ve ortama uygun bir kombin seçer.
+// Gemini'ye fotoğraf GÖNDERİLMEZ; yalnızca kıyafetlerin yazılı bilgileri gönderilir.
+//
+// Gerekli secret:  GEMINI_API_KEY
+// İsteğe bağlı:    GEMINI_MODEL, AI_DAILY_LIMIT (kullanıcı başına günlük öneri, varsayılan 30)
+
+import { generateJson, geminiUserMessage } from '../_shared/gemini.ts';
+import { adminClient, corsHeaders, json, requireUser } from '../_shared/supabase.ts';
+
+const OCCASIONS: Record<string, string> = {
+  gunluk: 'günlük / gündelik',
+  okul: 'okul (rahat ama derli toplu)',
+  is: 'iş / ofis',
+  davet: 'özel davet / şık bir etkinlik',
+  spor: 'spor / hareketli bir gün',
+  bulusma: 'buluşma / akşam yemeği',
+};
+
+const CATEGORY_TR: Record<string, string> = {
+  top: 'üst',
+  bottom: 'alt',
+  dress: 'elbise/tulum',
+  outerwear: 'dış giyim',
+  shoes: 'ayakkabı',
+  accessory: 'aksesuar',
+};
+
+type Item = {
+  id: string;
+  category: string;
+  sub_category: string | null;
+  color: string | null;
+  seasons: string[] | null;
+  warmth_rating: number;
+  last_worn_at: string | null;
+};
+
+type Body = {
+  occasion?: string;
+  season?: string;
+  exclude?: string[];
+  weather?: {
+    temperature?: number;
+    feelsLike?: number;
+    tempMin?: number;
+    tempMax?: number;
+    precipitationProbability?: number;
+    windSpeed?: number;
+    description?: string;
+  };
+};
+
+const num = (v: unknown, fallback = 0) => (typeof v === 'number' && Number.isFinite(v) ? Math.round(v) : fallback);
+
+function daysAgo(date: string | null): string {
+  if (!date) return 'hiç';
+  const days = Math.floor((Date.now() - new Date(date + 'T00:00:00Z').getTime()) / 86_400_000);
+  return days <= 0 ? 'bugün' : `${days} gün önce`;
+}
+
+Deno.serve(async (req) => {
+  if (req.method === 'OPTIONS') return new Response('ok', { headers: corsHeaders });
+  if (req.method !== 'POST') return json({ error: 'Method not allowed' }, 405);
+
+  const admin = adminClient();
+  const user = await requireUser(req, admin);
+  if (!user) return json({ error: 'Oturum gerekli.' }, 401);
+
+  let body: Body;
+  try {
+    body = await req.json();
+  } catch {
+    return json({ error: 'Geçersiz istek.' }, 400);
+  }
+
+  const occasionKey = body.occasion && OCCASIONS[body.occasion] ? body.occasion : 'gunluk';
+  const w = body.weather ?? {};
+  const exclude = new Set((body.exclude ?? []).slice(0, 20));
+
+  // Gardırobu sunucuda oku: istemcinin gönderdiği listeye güvenmeyiz.
+  const { data: rows, error } = await admin
+    .from('closet_items')
+    .select('id, category, sub_category, color, seasons, warmth_rating, last_worn_at')
+    .eq('user_id', user.id)
+    .order('created_at', { ascending: false })
+    .limit(200);
+  if (error) {
+    console.error('closet error', error);
+    return json({ error: 'Gardırop okunamadı.' }, 500);
+  }
+  const items = (rows ?? []) as Item[];
+  if (items.length < 2) {
+    return json({ error: 'Kombin için gardırobuna en az birkaç parça ekle.' }, 422);
+  }
+
+  const limit = Number(Deno.env.get('AI_DAILY_LIMIT') ?? '30');
+  const { data: used, error: usageError } = await admin.rpc('increment_ai_usage', { p_user: user.id });
+  if (usageError) console.error('usage error', usageError);
+  else if (typeof used === 'number' && used > limit) {
+    return json({ error: `Bugünkü yapay zekâ öneri sınırına (${limit}) ulaştın.` }, 429);
+  }
+
+  // Kısa anahtarlar: daha az token, uydurma kimlik riski yok.
+  const byKey = new Map<string, Item>();
+  const lines = items.map((item, i) => {
+    const key = `p${i + 1}`;
+    byKey.set(key, item);
+    return [
+      key,
+      CATEGORY_TR[item.category] ?? item.category,
+      item.sub_category || '-',
+      item.color || '-',
+      `sıcaklık ${item.warmth_rating}/5`,
+      `mevsim: ${(item.seasons ?? []).join(',') || '-'}`,
+      `son giyilme: ${daysAgo(item.last_worn_at)}`,
+      exclude.has(item.id) ? 'AZ ÖNCE ÖNERİLDİ' : '',
+    ]
+      .filter(Boolean)
+      .join(' | ');
+  });
+
+  const prompt = `Sen deneyimli bir moda stilistisin. Aşağıdaki gardıroptan bugün için tek bir kombin seç.
+
+Hava: ${w.description ?? '-'}, şu an ${num(w.temperature)}°C (hissedilen ${num(w.feelsLike)}°C), gün içinde ${num(w.tempMin)}°C – ${num(w.tempMax)}°C, yağış ihtimali %${num(w.precipitationProbability)}, rüzgâr ${num(w.windSpeed)} km/sa.
+Mevsim: ${body.season ?? '-'}
+Ortam: ${OCCASIONS[occasionKey]}
+
+Kurallar:
+- YALNIZCA listedeki anahtarları (p1, p2...) kullan, yeni parça uydurma.
+- Ya bir "üst" + bir "alt", ya da tek bir "elbise/tulum" seç.
+- Hissedilen sıcaklık 15°C altındaysa ya da yağış ihtimali %50 ve üstündeyse uygun bir "dış giyim" ekle.
+- Listede ayakkabı varsa bir ayakkabı ekle. İstersen en fazla bir aksesuar ekle.
+- Her kategoriden en fazla bir parça seç.
+- Renk uyumuna, ortama ve sıcak tutma derecesine dikkat et.
+- Son 3 günde giyilenleri ve "AZ ÖNCE ÖNERİLDİ" olanları mümkünse seçme.
+- "explanation": Türkçe, samimi, en fazla 2 kısa cümle; parçaları renk ve türüyle an, havaya ve ortama değin.
+- Uygun bir parça eksikse "missing" alanına kısa Türkçe bir öneri yaz, yoksa boş bırak.
+
+Gardırop:
+${lines.join('\n')}
+
+Yalnızca şu biçimde JSON döndür:
+{"items": ["p1", "p2"], "explanation": "...", "missing": ""}`;
+
+  let result: { items?: unknown; explanation?: unknown; missing?: unknown };
+  try {
+    result = (await generateJson(prompt)) as typeof result;
+  } catch (e) {
+    return json({ error: geminiUserMessage(e) }, 502);
+  }
+
+  // Doğrula: yalnızca var olan parçalar, kategori başına bir tane, elbise varsa üst/alt yok.
+  const picked: Item[] = [];
+  const seen = new Set<string>();
+  for (const key of Array.isArray(result.items) ? result.items : []) {
+    const item = byKey.get(String(key).trim());
+    if (!item || seen.has(item.category)) continue;
+    seen.add(item.category);
+    picked.push(item);
+  }
+  const final = seen.has('dress') ? picked.filter((i) => i.category !== 'top' && i.category !== 'bottom') : picked;
+
+  if (final.length === 0) {
+    return json({ error: 'Yapay zekâ uygun bir kombin bulamadı.' }, 502);
+  }
+
+  return json({
+    itemIds: final.map((i) => i.id),
+    explanation: String(result.explanation ?? '').slice(0, 300),
+    missing: String(result.missing ?? '').slice(0, 160),
+  });
+});

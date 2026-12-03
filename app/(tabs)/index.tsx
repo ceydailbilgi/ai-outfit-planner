@@ -1,13 +1,14 @@
 import Ionicons from '@expo/vector-icons/Ionicons';
 import { Image } from 'expo-image';
 import { router, useFocusEffect } from 'expo-router';
-import { useCallback, useState } from 'react';
+import { useCallback, useRef, useState } from 'react';
 import { ActivityIndicator, Alert, RefreshControl, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
-import { Button, Card, Notice } from '../../src/components/ui';
+import { Button, Card, Chip, Notice } from '../../src/components/ui';
+import { OCCASIONS, suggestOutfit, type Occasion } from '../../src/lib/ai';
 import { categoryLabel, fetchCloset, markWorn, type ClosetItem } from '../../src/lib/closet';
 import { getCoords } from '../../src/lib/location';
-import { buildOutfit, type Outfit, type Slot } from '../../src/lib/outfit';
+import { buildOutfit, currentSeason, targetWarmth, type Outfit, type Slot } from '../../src/lib/outfit';
 import { fetchWeather, type Weather } from '../../src/lib/weather';
 import { colors, radius } from '../../src/theme';
 
@@ -20,16 +21,71 @@ const SLOT_LABELS: Record<Slot, string> = {
   accessory: 'aksesuar',
 };
 
+const SLOT_ORDER: Slot[] = ['outerwear', 'top', 'dress', 'bottom', 'shoes', 'accessory'];
+
+type Source = 'ai' | 'rules';
+
 export default function TodayScreen() {
   const [weather, setWeather] = useState<Weather | null>(null);
   const [latitude, setLatitude] = useState<number | undefined>();
   const [items, setItems] = useState<ClosetItem[]>([]);
+  const [occasion, setOccasion] = useState<Occasion>('gunluk');
   const [outfit, setOutfit] = useState<Outfit<ClosetItem> | null>(null);
+  const [source, setSource] = useState<Source>('rules');
+  const [explanation, setExplanation] = useState('');
+  const [missingNote, setMissingNote] = useState('');
+  const [aiLoading, setAiLoading] = useState(false);
+  const [aiError, setAiError] = useState<string | null>(null);
   const [usingDefault, setUsingDefault] = useState(false);
   const [loading, setLoading] = useState(true);
   const [refreshing, setRefreshing] = useState(false);
   const [marking, setMarking] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const requestId = useRef(0);
+  const occasionRef = useRef<Occasion>('gunluk');
+
+  /** Yapay zekâ stilistten öneri ister; başarısız olursa kural tabanlı öneri ekranda kalır. */
+  const askStylist = useCallback(
+    async (closet: ClosetItem[], w: Weather, occ: Occasion, lat: number | undefined, exclude: string[] = []) => {
+      if (closet.length < 2) return;
+      const id = ++requestId.current;
+      setAiLoading(true);
+      setAiError(null);
+      try {
+        const result = await suggestOutfit({
+          weather: w,
+          occasion: occ,
+          season: currentSeason(new Date(), lat),
+          exclude,
+        });
+        if (id !== requestId.current) return; // daha yeni bir istek var
+        const byId = new Map(closet.map((i) => [i.id, i]));
+        const pieces = result.itemIds
+          .map((itemId) => byId.get(itemId))
+          .filter((i): i is ClosetItem => !!i)
+          .map((item) => ({ slot: item.category as Slot, item }))
+          .sort((a, b) => SLOT_ORDER.indexOf(a.slot) - SLOT_ORDER.indexOf(b.slot));
+        if (pieces.length === 0) throw new Error('Yapay zekâ bir kombin önermedi.');
+        setOutfit({ target: targetWarmth(w.feelsLike), pieces, missing: [] });
+        setExplanation(result.explanation);
+        setMissingNote(result.missing);
+        setSource('ai');
+      } catch (e: any) {
+        if (id !== requestId.current) return;
+        setAiError(e?.message || 'Yapay zekâ önerisi alınamadı.');
+      } finally {
+        if (id === requestId.current) setAiLoading(false);
+      }
+    },
+    [],
+  );
+
+  const showRuleBased = (closet: ClosetItem[], w: Weather, lat: number | undefined) => {
+    setOutfit(buildOutfit(closet, w, { latitude: lat }));
+    setSource('rules');
+    setExplanation('');
+    setMissingNote('');
+  };
 
   const load = useCallback(async () => {
     setError(null);
@@ -40,23 +96,47 @@ export default function TodayScreen() {
       const [w, closet] = await Promise.all([fetchWeather(coords.latitude, coords.longitude), fetchCloset()]);
       setWeather(w);
       setItems(closet);
+      // Önce anında kural tabanlı öneriyi göster, sonra yapay zekâya sor.
       setOutfit(buildOutfit(closet, w, { latitude: coords.latitude }));
+      setSource('rules');
+      setExplanation('');
+      setMissingNote('');
+      askStylist(closet, w, occasionRef.current, coords.latitude);
     } catch (e: any) {
       setError(e?.message || 'Veriler alınırken bir hata oluştu.');
     } finally {
       setLoading(false);
       setRefreshing(false);
     }
-  }, []);
+  }, [askStylist]);
 
+  // Sekmeye her dönüldüğünde yenile (yeni kıyafet eklenmiş olabilir).
   useFocusEffect(
     useCallback(() => {
       load();
     }, [load]),
   );
 
-  const shuffle = () => {
-    if (weather) setOutfit(buildOutfit(items, weather, { latitude }));
+  const changeOccasion = (value: Occasion) => {
+    if (value === occasion) return;
+    setOccasion(value);
+    occasionRef.current = value;
+    if (weather) askStylist(items, weather, value, latitude);
+  };
+
+  const another = () => {
+    if (!weather) return;
+    if (aiError) {
+      showRuleBased(items, weather, latitude); // yapay zekâ çalışmıyorsa kurala dayalı karıştır
+      return;
+    }
+    askStylist(
+      items,
+      weather,
+      occasion,
+      latitude,
+      outfit?.pieces.map((p) => p.item.id),
+    );
   };
 
   const wearToday = async () => {
@@ -65,7 +145,6 @@ export default function TodayScreen() {
     try {
       await markWorn(outfit.pieces.map((p) => p.item.id));
       Alert.alert('Harika!', 'Kombin bugün giyildi olarak kaydedildi. Önümüzdeki günlerde farklı parçalar öneririm.');
-      load();
     } catch (e: any) {
       Alert.alert('Hata', e?.message || 'Kaydedilemedi.');
     } finally {
@@ -116,7 +195,22 @@ export default function TodayScreen() {
               <Notice text="☔ Yağış ihtimali yüksek, şemsiye ya da yağmurluk almayı unutma." />
             )}
 
-            <Text style={styles.section}>Önerilen kombin</Text>
+            <Text style={styles.section}>Nereye gidiyorsun?</Text>
+            <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.chips}>
+              {OCCASIONS.map((o) => (
+                <Chip key={o.value} label={o.label} selected={occasion === o.value} onPress={() => changeOccasion(o.value)} />
+              ))}
+            </ScrollView>
+
+            <View style={styles.sectionRow}>
+              <Text style={styles.section}>Önerilen kombin</Text>
+              {source === 'ai' && !aiLoading && (
+                <View style={styles.badge}>
+                  <Ionicons name="sparkles" size={12} color={colors.primary} />
+                  <Text style={styles.badgeText}>Yapay zekâ stilist</Text>
+                </View>
+              )}
+            </View>
 
             {items.length === 0 ? (
               <Card style={styles.emptyCard}>
@@ -127,7 +221,21 @@ export default function TodayScreen() {
             ) : (
               outfit && (
                 <>
-                  <View style={styles.pieces}>
+                  {aiLoading && (
+                    <View style={styles.thinking}>
+                      <ActivityIndicator color={colors.primary} />
+                      <Text style={styles.thinkingText}>Yapay zekâ stilist kombinini hazırlıyor…</Text>
+                    </View>
+                  )}
+
+                  {source === 'ai' && !!explanation && !aiLoading && (
+                    <Card style={styles.stylistCard}>
+                      <Ionicons name="chatbubble-ellipses-outline" size={20} color={colors.primary} />
+                      <Text style={styles.stylistText}>{explanation}</Text>
+                    </Card>
+                  )}
+
+                  <View style={[styles.pieces, aiLoading && { opacity: 0.5 }]}>
                     {outfit.pieces.map(({ slot, item }) => (
                       <View key={item.id} style={styles.piece}>
                         <Image
@@ -139,26 +247,38 @@ export default function TodayScreen() {
                           {item.sub_category || categoryLabel(item.category)}
                         </Text>
                         <Text style={styles.pieceMeta} numberOfLines={1}>
-                          {SLOT_LABELS[slot]} · {item.color || '-'}
+                          {SLOT_LABELS[slot] ?? slot} · {item.color || '-'}
                         </Text>
                       </View>
                     ))}
                   </View>
 
-                  {outfit.missing.length > 0 && (
+                  {source === 'ai' && !!missingNote && <Text style={styles.note}>💡 {missingNote}</Text>}
+                  {source === 'rules' && outfit.missing.length > 0 && (
                     <Text style={styles.note}>
                       Daha iyi bir kombin için gardırobuna şunları ekleyebilirsin:{' '}
                       {outfit.missing.map((m) => SLOT_LABELS[m]).join(', ')}.
                     </Text>
                   )}
+                  {aiError && !aiLoading && (
+                    <Text style={styles.muted}>
+                      Yapay zekâ önerisi alınamadı ({aiError}). Hava durumuna göre hazırlanan öneri gösteriliyor.
+                    </Text>
+                  )}
 
                   <View style={styles.row}>
-                    <Button title="🔀  Başka kombin" variant="secondary" onPress={shuffle} style={styles.flex} />
+                    <Button
+                      title="🔀  Başka kombin"
+                      variant="secondary"
+                      onPress={another}
+                      disabled={aiLoading}
+                      style={styles.flex}
+                    />
                     <Button
                       title="✓  Bunu giydim"
                       onPress={wearToday}
                       loading={marking}
-                      disabled={outfit.pieces.length === 0}
+                      disabled={outfit.pieces.length === 0 || aiLoading}
                       style={styles.flex}
                     />
                   </View>
@@ -174,7 +294,7 @@ export default function TodayScreen() {
 
 const styles = StyleSheet.create({
   safe: { flex: 1, backgroundColor: colors.background },
-  content: { padding: 20, gap: 16, paddingBottom: 40 },
+  content: { padding: 20, gap: 14, paddingBottom: 40 },
   title: { fontSize: 26, fontWeight: '800', color: colors.text },
   weather: { flexDirection: 'row', alignItems: 'center', backgroundColor: colors.primary, borderColor: colors.primary },
   temp: { fontSize: 56, fontWeight: '800', color: '#fff' },
@@ -182,7 +302,31 @@ const styles = StyleSheet.create({
   weatherDetails: { gap: 4, alignItems: 'flex-end' },
   detail: { fontSize: 14, color: '#E9E4FF' },
   note: { fontSize: 13, color: colors.warning },
-  section: { fontSize: 18, fontWeight: '700', color: colors.text, marginTop: 4 },
+  muted: { fontSize: 13, color: colors.muted },
+  section: { fontSize: 18, fontWeight: '700', color: colors.text },
+  sectionRow: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', marginTop: 4 },
+  chips: { gap: 8 },
+  badge: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 4,
+    paddingHorizontal: 10,
+    paddingVertical: 4,
+    borderRadius: radius.pill,
+    backgroundColor: colors.primarySoft,
+  },
+  badgeText: { fontSize: 12, color: colors.primary, fontWeight: '600' },
+  thinking: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 10,
+    padding: 14,
+    borderRadius: radius.md,
+    backgroundColor: colors.primarySoft,
+  },
+  thinkingText: { color: colors.primary, fontWeight: '600' },
+  stylistCard: { flexDirection: 'row', gap: 10, alignItems: 'flex-start', backgroundColor: colors.primarySoft, borderColor: colors.primarySoft },
+  stylistText: { flex: 1, color: colors.text, fontSize: 15, lineHeight: 21 },
   pieces: { flexDirection: 'row', flexWrap: 'wrap', gap: 12 },
   piece: {
     width: '47%',

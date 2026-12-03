@@ -1,24 +1,24 @@
 # AI Outfit Planner
 
-Kıyafetlerini fotoğrafla, yapay zekâ (Google Gemini) tanısın, bulunduğun yerin havasına göre kombin önerisi al.
+Gardırobunu dijitalleştir; yapay zekâ stilist (Google Gemini) havaya ve gideceğin yere göre kombin önersin.
 React Native (Expo) ile yazılmış, Supabase altyapılı bir Android/iOS uygulaması.
 
 ## Özellikler
 
 - E-posta + şifre ile hesap, kodla şifre sıfırlama
 - Kameradan çekme ya da galeriden seçme; fotoğraf 1024 px'e küçültülüp yüklenir
-- Yapay zekâ ile otomatik doldurma: kategori, tür, renk, mevsim, sıcak tutma derecesi (1-5)
+- Kıyafet bilgileri elle: kategori, tür, renk, mevsim, sıcak tutma derecesi (1-5)
 - Gardırop: kategori filtresi, düzenleme ve silme
-- **Bugün** ekranı: hava durumu + otomatik kombin önerisi (üst/alt ya da elbise, gerekirse dış giyim, ayakkabı, aksesuar), “Başka kombin”, “Bunu giydim” ile çeşitlilik
+- **Bugün** ekranı: hava durumu + ortam seçimi (günlük, okul, iş, davet, spor, buluşma) + **yapay zekâ stilist** kombin önerisi ve açıklaması; yapay zekâ yanıt vermezse kural tabanlı öneri devreye girer. “Başka kombin”, “Bunu giydim” ile çeşitlilik
 - Profil: gizlilik politikası, çıkış, **uygulama içinden hesap silme** (Google Play şartı)
-- Güvenlik: Gemini anahtarı sunucuda (Edge Function), fotoğraflar özel bucket'ta ve süreli bağlantılarla gösteriliyor, kullanıcı başına günlük yapay zekâ sınırı
+- Güvenlik: Gemini anahtarı sunucuda (Edge Function), Gemini'ye fotoğraf değil yalnızca yazılı bilgiler gider, fotoğraflar özel bucket'ta ve süreli bağlantılarla gösterilir, kullanıcı başına günlük yapay zekâ sınırı
 
 ## Mimari
 
 ```
 Uygulama (Expo)  ──►  Supabase Auth / Postgres (RLS) / Storage (özel bucket)
       │
-      └──►  Edge Function: analyze-clothing  ──►  Google Gemini API   (anahtar burada)
+      └──►  Edge Function: suggest-outfit    ──►  Google Gemini API   (anahtar burada)
       └──►  Edge Function: delete-account    (hesap + tüm veriyi siler)
       └──►  Open-Meteo (hava durumu, anahtarsız)
 ```
@@ -96,18 +96,18 @@ app/
   forgot-password.tsx    Kodla şifre sıfırlama
   item/[id].tsx          Kıyafet düzenle / sil
   (tabs)/
-    index.tsx            Bugün: hava durumu + kombin önerisi
+    index.tsx            Bugün: hava durumu + ortam + yapay zekâ stilist
     closet.tsx           Gardırop
-    add.tsx              Kıyafet ekle (kamera / galeri + yapay zekâ)
+    add.tsx              Kıyafet ekle (kamera / galeri)
     profile.tsx          Profil, gizlilik, hesap silme
 src/
   components/            Ortak arayüz bileşenleri, kıyafet formu
   lib/
     supabase.ts          Supabase istemcisi
-    ai.ts                analyze-clothing fonksiyonu çağrısı
+    ai.ts                suggest-outfit fonksiyonu çağrısı
     images.ts            Fotoğraf seçme, küçültme, yükleme, süreli URL
     closet.ts            Kıyafet CRUD
-    outfit.ts            Kombin önerisi (saf mantık, testli)
+    outfit.ts            Kural tabanlı yedek kombin önerisi (saf mantık, testli)
     weather.ts, location.ts
 supabase/
   schema.sql             Yeni proje şeması

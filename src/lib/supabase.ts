@@ -34,6 +34,7 @@ export async function functionErrorMessage(error: unknown, fallback: string): Pr
     try {
       const body = await context.json();
       if (body?.error) return String(body.error);
+      if (body?.message) return String(body.message);
     } catch {
       // gövde JSON değil
     }

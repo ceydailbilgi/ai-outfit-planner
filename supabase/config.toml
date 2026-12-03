@@ -3,7 +3,7 @@ project_id = "ai-outfit-planner"
 
 # İki fonksiyon da kullanıcının oturum token'ını kodun içinde doğrular
 # (yeni publishable/secret anahtarlarla uyumlu olması için ağ geçidi kontrolü kapalı).
-[functions.analyze-clothing]
+[functions.suggest-outfit]
 verify_jwt = false
 
 [functions.delete-account]

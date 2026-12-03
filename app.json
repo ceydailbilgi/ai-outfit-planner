@@ -14,7 +14,6 @@
     },
     "android": {
       "package": "com.ceydailbilgi.aioutfitplanner",
-      "versionCode": 1,
       "adaptiveIcon": {
         "backgroundColor": "#5B3FD9",
         "foregroundImage": "./assets/images/android-icon-foreground.png",
