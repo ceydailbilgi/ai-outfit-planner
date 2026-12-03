@@ -300,7 +300,7 @@ const styles = StyleSheet.create({
   temp: { fontSize: 56, fontWeight: '800', color: '#fff' },
   description: { fontSize: 18, color: '#fff', fontWeight: '600' },
   weatherDetails: { gap: 4, alignItems: 'flex-end' },
-  detail: { fontSize: 14, color: '#E9E4FF' },
+  detail: { fontSize: 14, color: '#FFE4E6' },
   note: { fontSize: 13, color: colors.warning },
   muted: { fontSize: 13, color: colors.muted },
   section: { fontSize: 18, fontWeight: '700', color: colors.text },
