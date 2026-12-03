@@ -14,19 +14,17 @@ export class GeminiError extends Error {
   }
 }
 
-/** Kullanıcıya gösterilecek Türkçe mesaj (sondaki kod sorun gidermeye yardım eder). */
+/**
+ * Kullanıcıya gösterilecek sade Türkçe mesaj. Teknik ayrıntı (durum kodu, Google'ın
+ * açıklaması) yalnızca sunucu kayıtlarına (Logs) yazılır.
+ */
 export function geminiUserMessage(error: unknown): string {
   if (error instanceof GeminiError) {
-    if (error.status === 400 || error.status === 401 || error.status === 403) {
-      return `Yapay zekâ anahtarı geçersiz ya da yetkisiz (Gemini ${error.status}).`;
-    }
-    if (error.status === 429) {
-      return 'Yapay zekâ kullanım kotası doldu, biraz sonra tekrar dene (Gemini 429).';
-    }
-    if (error.status === 404) return 'Yapay zekâ modeli bulunamadı (Gemini 404).';
-    return `Yapay zekâ şu anda yanıt veremiyor (Gemini ${error.status}).`;
+    console.error(`Gemini unavailable: status ${error.status}`);
+    if (error.status === 429) return 'Yapay zekâ stilist şu an çok yoğun, biraz sonra tekrar dene.';
+    return 'Yapay zekâ stilist şu an kullanılamıyor.';
   }
-  return 'Yapay zekâ yanıtı okunamadı.';
+  return 'Yapay zekâ stilist şu an kullanılamıyor.';
 }
 
 /** Metin istemi gönderir, JSON yanıtı ayrıştırıp döndürür. */

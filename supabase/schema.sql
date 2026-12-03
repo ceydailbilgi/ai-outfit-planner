@@ -113,3 +113,10 @@ create policy "closet images delete own"
       or (storage.foldername(name))[1] = (select auth.uid()::text)
     )
   );
+
+-- Edge Function'ların kullandığı yönetici rolü (service_role) için izinler.
+-- SQL Editor'da oluşturulan tablolarda bu izinler her zaman kendiliğinden gelmez.
+grant usage on schema public to service_role;
+grant select, insert, update, delete on public.closet_items to service_role;
+grant select, insert, update, delete on public.ai_usage to service_role;
+grant execute on function public.increment_ai_usage(uuid) to service_role;
