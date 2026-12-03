@@ -1,5 +1,6 @@
-import { StyleSheet, View } from 'react-native';
+import { StyleSheet, Text, View } from 'react-native';
 import { CATEGORIES, SEASONS, WARMTH_LABELS, type ClosetItemInput } from '../lib/closet';
+import { colors } from '../theme';
 import { Chip, Field, Input } from './ui';
 
 export const EMPTY_FORM: ClosetItemInput = {
@@ -33,6 +34,7 @@ export function ItemForm({ value, onChange }: Props) {
             <Chip key={c.value} label={c.label} selected={value.category === c.value} onPress={() => set('category', c.value)} />
           ))}
         </View>
+        <Text style={styles.hint}>Hırka, ceket, mont gibi üste giyilen parçaları “Dış giyim” olarak seç.</Text>
       </Field>
 
       <Field label="Tür">
@@ -70,4 +72,5 @@ export function ItemForm({ value, onChange }: Props) {
 const styles = StyleSheet.create({
   form: { gap: 16 },
   chips: { flexDirection: 'row', flexWrap: 'wrap', gap: 8 },
+  hint: { fontSize: 12, color: colors.muted },
 });

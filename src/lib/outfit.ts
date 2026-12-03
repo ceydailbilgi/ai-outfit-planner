@@ -3,6 +3,7 @@
 export type OutfitItem = {
   id: string;
   category: string;
+  sub_category?: string | null;
   seasons: string[];
   warmth_rating: number;
   last_worn_at: string | null;
@@ -39,6 +40,20 @@ export function currentSeason(date: Date, latitude = 39): string {
   return { winter: 'summer', summer: 'winter', spring: 'autumn', autumn: 'spring' }[north]!;
 }
 
+// "Üst" olarak kaydedilmiş ama aslında üste giyilen katman parçaları.
+const LAYER_WORDS = [
+  'hırka', 'hirka', 'kardigan', 'cardigan', 'ceket', 'blazer', 'yelek', 'mont', 'kaban', 'palto',
+  'trenç', 'trenc', 'parka', 'yağmurluk', 'yagmurluk', 'pardösü', 'pardesu', 'polar', 'kürk',
+];
+
+/** Dış katman mı? Dış giyim kategorisi ya da hırka/ceket gibi üstler. */
+export function isLayer(item: Pick<OutfitItem, 'category' | 'sub_category'>): boolean {
+  if (item.category === 'outerwear') return true;
+  if (item.category !== 'top') return false;
+  const name = (item.sub_category ?? '').toLocaleLowerCase('tr');
+  return LAYER_WORDS.some((word) => name.includes(word));
+}
+
 /** Hedef dereceye en fazla 1 puan uzak parçalar. */
 export function filterByWarmth<T extends OutfitItem>(items: T[], target: number): T[] {
   return items.filter((item) => Math.abs(item.warmth_rating - target) <= 1);
@@ -60,15 +75,16 @@ function score(item: OutfitItem, target: number, season: string, today: Date, ra
 
 function pick<T extends OutfitItem>(
   items: T[],
-  slot: Slot,
+  match: Slot | ((item: T) => boolean),
   target: number,
   season: string,
   today: Date,
   random: () => number,
   maxDistance: number,
 ): T | null {
+  const matches = typeof match === 'function' ? match : (item: T) => item.category === match;
   const candidates = items.filter(
-    (item) => item.category === slot && Math.abs(item.warmth_rating - target) <= maxDistance,
+    (item) => matches(item) && Math.abs(item.warmth_rating - target) <= maxDistance,
   );
   if (candidates.length === 0) return null;
   return candidates
@@ -89,14 +105,17 @@ export function buildOutfit<T extends OutfitItem>(
   const missing: Slot[] = [];
 
   // Önce uygun dereceden ara, bulunamazsa en yakın dereceyle yetin.
-  const choose = (slot: Slot) =>
-    pick(items, slot, target, season, today, random, 1) ?? pick(items, slot, target, season, today, random, 4);
+  type Match = Slot | ((item: T) => boolean);
+  const choose = (match: Match) =>
+    pick(items, match, target, season, today, random, 1) ?? pick(items, match, target, season, today, random, 4);
 
-  const top = choose('top');
+  // Üst: önce tişört/kazak gibi temel parçalar; hiç yoksa hırka/ceket de olur.
+  const top = choose((i) => i.category === 'top' && !isLayer(i)) ?? choose('top');
   const bottom = choose('bottom');
   const dress = pick(items, 'dress', target, season, today, random, 1);
 
   const useDress = dress && (!top || !bottom || random() < 0.35);
+  const base = useDress ? null : top;
   if (useDress) {
     pieces.push({ slot: 'dress', item: dress });
   } else {
@@ -106,10 +125,12 @@ export function buildOutfit<T extends OutfitItem>(
     else missing.push('bottom');
   }
 
+  // Dış katman: kombinde en fazla bir tane (ör. hırka ya da kaban, ikisi birden değil).
+  const alreadyLayered = base ? isLayer(base) : false;
   const needsOuterwear = target >= 4 || (target === 3 && random() < 0.5) || weather.precipitationProbability >= 50;
-  if (needsOuterwear) {
-    const outerwear = choose('outerwear');
-    if (outerwear) pieces.push({ slot: 'outerwear', item: outerwear });
+  if (needsOuterwear && !alreadyLayered) {
+    const layer = choose((i) => isLayer(i) && i.id !== base?.id);
+    if (layer) pieces.push({ slot: 'outerwear', item: layer });
     else if (target >= 4) missing.push('outerwear');
   }
 

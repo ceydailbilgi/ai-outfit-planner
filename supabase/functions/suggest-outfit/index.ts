@@ -5,6 +5,7 @@
 // İsteğe bağlı:    GEMINI_MODEL, AI_DAILY_LIMIT (kullanıcı başına günlük öneri, varsayılan 30)
 
 import { generateJson, geminiUserMessage } from '../_shared/gemini.ts';
+import { isLayer } from '../_shared/layers.ts';
 import { adminClient, corsHeaders, json, requireUser } from '../_shared/supabase.ts';
 
 const OCCASIONS: Record<string, string> = {
@@ -107,7 +108,7 @@ Deno.serve(async (req) => {
     byKey.set(key, item);
     return [
       key,
-      CATEGORY_TR[item.category] ?? item.category,
+      (CATEGORY_TR[item.category] ?? item.category) + (isLayer(item) && item.category === 'top' ? ' (dış katman)' : ''),
       item.sub_category || '-',
       item.color || '-',
       `sıcaklık ${item.warmth_rating}/5`,
@@ -129,6 +130,7 @@ Kurallar:
 - YALNIZCA listedeki anahtarları (p1, p2...) kullan, yeni parça uydurma.
 - Ya bir "üst" + bir "alt", ya da tek bir "elbise/tulum" seç.
 - Hissedilen sıcaklık 15°C altındaysa ya da yağış ihtimali %50 ve üstündeyse uygun bir "dış giyim" ekle.
+- En fazla BİR dış katman seç. "dış katman" olarak işaretli parçalar (dış giyim, hırka, ceket, yelek…) üst üste giyilmez; örneğin hırka ile kabanı birlikte seçme. Dış katman eklediysen "üst" olarak tişört, gömlek, kazak gibi temel bir parça seç.
 - Listede ayakkabı varsa bir ayakkabı ekle. İstersen en fazla bir aksesuar ekle.
 - Her kategoriden en fazla bir parça seç.
 - Renk uyumuna, ortama ve sıcak tutma derecesine dikkat et.
@@ -158,7 +160,11 @@ Yalnızca şu biçimde JSON döndür:
     seen.add(item.category);
     picked.push(item);
   }
-  const final = seen.has('dress') ? picked.filter((i) => i.category !== 'top' && i.category !== 'bottom') : picked;
+  let final = seen.has('dress') ? picked.filter((i) => i.category !== 'top' && i.category !== 'bottom') : picked;
+  // İki dış katman seçildiyse (ör. hırka + kaban) üst olarak seçilen katmanı çıkar.
+  if (final.filter(isLayer).length > 1) {
+    final = final.filter((i) => !(i.category === 'top' && isLayer(i)));
+  }
 
   if (final.length === 0) {
     return json({ error: 'Yapay zekâ uygun bir kombin bulamadı.' }, 502);

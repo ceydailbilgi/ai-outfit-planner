@@ -1,7 +1,7 @@
 /// <reference types="node" />
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { buildOutfit, currentSeason, filterByWarmth, targetWarmth, type OutfitItem } from './outfit.ts';
+import { buildOutfit, currentSeason, filterByWarmth, isLayer, targetWarmth, type OutfitItem } from './outfit.ts';
 
 const item = (id: string, category: string, warmth: number, extra: Partial<OutfitItem> = {}): OutfitItem => ({
   id,
@@ -76,4 +76,39 @@ test('dün giyileni yerine yakın zamanda giyilmemiş olanı tercih eder', () =>
   ];
   const outfit = buildOutfit(items, { feelsLike: 18, precipitationProbability: 0 }, { random: () => 0, today });
   assert.equal(outfit.pieces.find((p) => p.slot === 'top')?.item.id, 'fresh');
+});
+
+test('hırka ve kabanı aynı kombine koymaz, altına temel bir üst seçer', () => {
+  const items = [
+    item('hirka', 'top', 4, { sub_category: 'hırka' }),
+    item('kazak', 'top', 4, { sub_category: 'kazak' }),
+    item('jean', 'bottom', 4),
+    item('kaban', 'outerwear', 5, { sub_category: 'kaban' }),
+    item('bot', 'shoes', 4),
+  ];
+  for (let i = 0; i < 20; i++) {
+    const outfit = buildOutfit(items, { feelsLike: 4, precipitationProbability: 0 }, { today });
+    const ids = outfit.pieces.map((p) => p.item.id);
+    assert.ok(!(ids.includes('hirka') && ids.includes('kaban')), `iki dış katman: ${ids}`);
+    assert.ok(ids.includes('kazak'), `temel üst seçilmeli: ${ids}`);
+  }
+});
+
+test('üst olarak yalnızca hırka varsa ayrıca kaban eklemez', () => {
+  const items = [
+    item('hirka', 'top', 4, { sub_category: 'Hırka' }),
+    item('jean', 'bottom', 4),
+    item('kaban', 'outerwear', 5),
+  ];
+  const outfit = buildOutfit(items, { feelsLike: 4, precipitationProbability: 80 }, { random: fixed, today });
+  const layers = outfit.pieces.filter((p) => isLayer(p.item));
+  assert.equal(layers.length, 1);
+});
+
+test('isLayer: dış giyim ve hırka/ceket gibi üstler katmandır', () => {
+  assert.ok(isLayer({ category: 'outerwear', sub_category: 'mont' }));
+  assert.ok(isLayer({ category: 'top', sub_category: 'Kot ceket' }));
+  assert.ok(isLayer({ category: 'top', sub_category: 'HIRKA' }));
+  assert.ok(!isLayer({ category: 'top', sub_category: 'tişört' }));
+  assert.ok(!isLayer({ category: 'bottom', sub_category: 'ceket' }));
 });
