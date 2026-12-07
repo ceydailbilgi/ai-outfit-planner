@@ -4,7 +4,8 @@
 //
 // Gerekli secret:  GEMINI_TRYON_API_KEY  (faturalandırması açık ayrı proje; yoksa GEMINI_API_KEY)
 // İsteğe bağlı:    GEMINI_TRYON_MODEL    (varsayılan: gemini-3.1-flash-lite-image)
-//                  TRYON_MONTHLY_FREE    (kullanıcı başına aylık ücretsiz yeni görsel, varsayılan: 3)
+// Aylık ücretsiz yeni görsel sayısı veritabanındaki app_settings tablosundan okunur
+// (tryon_monthly_free). İsteğe bağlı TRYON_MONTHLY_FREE secret'ı bunu geçersiz kılar.
 // Aylık ücretsiz hak bitince satın alınan paket hakları (tryon_credits) kullanılır.
 
 import { adminClient, corsHeaders, json, requireUser } from '../_shared/supabase.ts';
@@ -119,7 +120,9 @@ Deno.serve(async (req) => {
   }
 
   // Hak kontrolü (yalnızca yeni üretimler sayılır): önce aylık ücretsiz, sonra paket
-  const monthlyFree = Number(Deno.env.get('TRYON_MONTHLY_FREE') ?? '3');
+  const override = Deno.env.get('TRYON_MONTHLY_FREE');
+  const { data: setting } = override ? { data: null } : await admin.rpc('tryon_monthly_free');
+  const monthlyFree = override ? Number(override) : typeof setting === 'number' ? setting : 3;
   const { data: consumed, error: usageError } = await admin
     .rpc('consume_tryon', { p_user: user.id, p_monthly_free: monthlyFree })
     .single<{ source: 'free' | 'pack' | 'none'; free_left: number; credits_left: number }>();
