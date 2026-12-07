@@ -45,3 +45,6 @@ app-example
 
 # Supabase CLI
 supabase/.temp/
+
+# Mankende deneme test çıktıları
+tools/tryon-out/

@@ -1,4 +1,4 @@
-﻿<!doctype html>
+<!doctype html>
 <html lang="tr">
 <head>
 <meta charset="utf-8">
@@ -25,6 +25,8 @@
   <tr><td>Kıyafet bilgileri (kategori, renk, mevsim, sıcak tutma derecesi, son giyilme tarihi)</td><td>Gardırop ve kombin önerisi</td><td>Kıyafeti ya da hesabını silene kadar</td></tr>
   <tr><td>Yaklaşık konum (izin verirsen)</td><td>Bulunduğun yerin hava durumunu almak</td><td>Saklanmaz; yalnızca hava durumu sorgusu için anlık kullanılır</td></tr>
   <tr><td>Kombin tercihin (ör. günlük, okul, iş) ve hava durumu bilgisi</td><td>Yapay zekâ ile kombin önerisi hazırlamak</td><td>Saklanmaz; yalnızca öneri için anlık kullanılır</td></tr>
+  <tr><td>Manken seçimin: manken tipi, yapı ve boy aralığı (isteğe bağlı; boy ve kilo rakamı istenmez)</td><td>Mankende deneme görselinde seçtiğin mankeni göstermek</td><td>Değiştirene ya da hesabını silene kadar</td></tr>
+  <tr><td>Mankende deneme görselleri</td><td>Aynı kombini tekrar denediğinde görseli yeniden üretmeden göstermek</td><td>Hesabını silene kadar</td></tr>
   <tr><td>Günlük yapay zekâ kullanım sayısı</td><td>Kötüye kullanımı ve maliyeti sınırlamak</td><td>Hesabın silinene kadar</td></tr>
 </table>
 <p>Reklam, analitik ya da izleme amaçlı veri toplamıyoruz ve verilerini satmıyoruz.</p>
@@ -32,7 +34,7 @@
 <h2>2. Verilerin işlendiği hizmet sağlayıcılar</h2>
 <ul>
   <li><strong>Supabase</strong> – hesap, veritabanı ve fotoğraf depolama. Fotoğrafların özel (herkese kapalı) bir depoda tutulur; yalnızca sen, süreli bağlantılarla görüntüleyebilirsin.</li>
-  <li><strong>Google Gemini API</strong> – kombin önerisi hazırlamak için kıyafetlerinin <em>yazılı</em> bilgileri (kategori, tür, renk, mevsim, sıcak tutma derecesi, son giyilme tarihi), seçtiğin ortam ve hava durumu Google’a gönderilir. Fotoğrafların, e-posta adresin ve konumun Google’a <strong>gönderilmez</strong>.</li>
+  <li><strong>Google Gemini API</strong> – (1) Kombin önerisi için kıyafetlerinin <em>yazılı</em> bilgileri (kategori, tür, renk, mevsim, sıcak tutma derecesi, son giyilme tarihi), seçtiğin ortam ve hava durumu gönderilir. (2) <strong>Yalnızca “Mankende gör” özelliğini kullandığında</strong>, o kombindeki kıyafetlerin fotoğrafları ve manken seçimin, manken görseli oluşturmak için gönderilir. E-posta adresin ve konumun Google’a <strong>gönderilmez</strong>.</li>
   <li><strong>Google Gmail</strong> – hesap onayı ve şifre sıfırlama e-postaları aioutfitplanner.app@gmail.com adresinden gönderilir; bunun için yalnızca e-posta adresin kullanılır.</li>
   <li><strong>Open-Meteo</strong> – hava durumu için yaklaşık koordinatların gönderilir; kimlik bilgisi gönderilmez.</li>
 </ul>

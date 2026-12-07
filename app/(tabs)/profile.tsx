@@ -1,11 +1,12 @@
 import Constants from 'expo-constants';
-import { useFocusEffect } from 'expo-router';
+import { router, useFocusEffect } from 'expo-router';
 import * as WebBrowser from 'expo-web-browser';
 import { useCallback, useState } from 'react';
 import { Alert, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { Button, Card } from '../../src/components/ui';
 import { PRIVACY_POLICY_URL } from '../../src/config';
+import { bodySummary, fetchBodyProfile, type BodyProfile } from '../../src/lib/body';
 import { functionErrorMessage, supabase } from '../../src/lib/supabase';
 import { colors } from '../../src/theme';
 
@@ -13,6 +14,7 @@ export default function ProfileScreen() {
   const [email, setEmail] = useState<string>('');
   const [count, setCount] = useState<number | null>(null);
   const [deleting, setDeleting] = useState(false);
+  const [body, setBody] = useState<BodyProfile | null>(null);
 
   useFocusEffect(
     useCallback(() => {
@@ -21,6 +23,9 @@ export default function ProfileScreen() {
         .from('closet_items')
         .select('id', { count: 'exact', head: true })
         .then(({ count: c }) => setCount(c ?? 0));
+      fetchBodyProfile()
+        .then(setBody)
+        .catch(() => setBody(null));
     }, []),
   );
 
@@ -64,6 +69,17 @@ export default function ProfileScreen() {
           <Text style={styles.value}>{email}</Text>
           <Text style={[styles.label, { marginTop: 12 }]}>Gardırop</Text>
           <Text style={styles.value}>{count === null ? '…' : `${count} parça`}</Text>
+        </Card>
+
+        <Card style={styles.card}>
+          <Text style={styles.label}>Mankenim (mankende deneme için)</Text>
+          <Text style={styles.value}>{body ? bodySummary(body) : 'Henüz seçilmedi'}</Text>
+          <Button
+            title={body ? 'Değiştir' : 'Mankenimi seç'}
+            variant="ghost"
+            onPress={() => router.push('/body')}
+            style={{ alignSelf: 'flex-start', paddingHorizontal: 0, minHeight: 36 }}
+          />
         </Card>
 
         <Button

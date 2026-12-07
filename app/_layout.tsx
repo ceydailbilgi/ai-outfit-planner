@@ -63,6 +63,8 @@ export default function RootLayout() {
         <Stack.Protected guard={!!session}>
           <Stack.Screen name="(tabs)" />
           <Stack.Screen name="item/[id]" options={{ headerShown: true, title: 'Kıyafet' }} />
+          <Stack.Screen name="tryon" options={{ headerShown: true, title: 'Mankende dene' }} />
+          <Stack.Screen name="body" options={{ headerShown: true, title: 'Mankenim' }} />
         </Stack.Protected>
         <Stack.Protected guard={!session}>
           <Stack.Screen name="login" />

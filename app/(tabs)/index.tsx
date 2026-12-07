@@ -266,6 +266,15 @@ export default function TodayScreen() {
                     </Text>
                   )}
 
+                  <Button
+                    title="👗  Mankende gör"
+                    variant="secondary"
+                    disabled={aiLoading || outfit.pieces.length === 0}
+                    onPress={() =>
+                      router.push({ pathname: '/tryon', params: { ids: outfit.pieces.map((p) => p.item.id).join(',') } })
+                    }
+                  />
+
                   <View style={styles.row}>
                     <Button
                       title="🔀  Başka kombin"

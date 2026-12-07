@@ -93,7 +93,7 @@ npm run build:android         # Play'e yüklenecek .aab (production)
 | Konum → Yaklaşık konum | Evet (saklanmaz, anlık) | Hayır* | Uygulama işlevi | İsteğe bağlı |
 | Uygulama etkinliği → Diğer kullanıcı içerikleri (kıyafet bilgileri) | Evet | Hayır | Uygulama işlevi | Zorunlu |
 
-Fotoğraflar Google Gemini'ye gönderilmez; Gemini'ye yalnızca kıyafetlerin yazılı bilgileri gider.
+Gemini'ye kombin önerisi için kıyafetlerin yazılı bilgileri gider. Kullanıcı “Mankende gör” özelliğini kullanırsa o kombinin kıyafet fotoğrafları ve seçtiği hazır manken (manken tipi, yapı, boy aralığı) de gönderilir. Boy ve kilo rakamı toplanmaz.
 
 \* Supabase, Google Gemini ve Open-Meteo, veriyi bizim adımıza işleyen hizmet sağlayıcılar olduğu için Google'ın tanımına göre “paylaşım” sayılmaz.
 
@@ -111,6 +111,8 @@ Fotoğraflar Google Gemini'ye gönderilmez; Gemini'ye yalnızca kıyafetlerin ya
 > 👕 Dijital gardırop: Kıyafetlerinin fotoğrafını çek ya da galeriden seç; kategorisini, rengini, mevsimini ve ne kadar sıcak tuttuğunu birkaç dokunuşla işaretle.
 >
 > ✨ Yapay zekâ stilist: Bulunduğun yerin hava durumuna ve gideceğin yere (günlük, okul, iş, davet, spor, buluşma) göre gardırobundan renkleri uyumlu bir kombin seçer ve neden bu kombini önerdiğini anlatır. Beğenmezsen tek dokunuşla başka bir kombin gör.
+>
+> 👗 Mankende dene: Sana en yakın mankeni seç; önerilen kombini onun üzerinde gör.
 >
 > 🔁 Her gün farklı: “Bunu giydim” dediğin parçaları hatırlar ve sonraki günlerde başka parçaları öne çıkarır.
 >

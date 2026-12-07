@@ -6,5 +6,8 @@ project_id = "ai-outfit-planner"
 [functions.suggest-outfit]
 verify_jwt = false
 
+[functions.try-on]
+verify_jwt = false
+
 [functions.delete-account]
 verify_jwt = false
