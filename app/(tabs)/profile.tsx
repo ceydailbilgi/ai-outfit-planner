@@ -7,7 +7,7 @@ import { SafeAreaView } from 'react-native-safe-area-context';
 import { Button, Card } from '../../src/components/ui';
 import { PRIVACY_POLICY_URL } from '../../src/config';
 import { bodySummary, fetchBodyProfile, type BodyProfile } from '../../src/lib/body';
-import { fetchTryOnStatus, type TryOnStatus } from '../../src/lib/purchases';
+import { fetchTryOnStatus, SALES_ENABLED, type TryOnStatus } from '../../src/lib/purchases';
 import { functionErrorMessage, supabase } from '../../src/lib/supabase';
 import { colors } from '../../src/theme';
 
@@ -90,14 +90,19 @@ export default function ProfileScreen() {
         <Card style={styles.card}>
           <Text style={styles.label}>Mankende deneme hakların</Text>
           <Text style={styles.value}>
-            {tryon ? `Bu ay ${tryon.freeLeft}/${tryon.monthlyFree} ücretsiz · ${tryon.credits} paket hakkı` : '…'}
+            {tryon
+              ? `Bu ay ${tryon.freeLeft}/${tryon.monthlyFree} ücretsiz${tryon.credits > 0 ? ` · ${tryon.credits} paket hakkı` : ''}`
+              : '…'}
           </Text>
-          <Button
-            title="Deneme paketi al"
-            variant="ghost"
-            onPress={() => router.push('/credits')}
-            style={{ alignSelf: 'flex-start', paddingHorizontal: 0, minHeight: 36 }}
-          />
+          <Text style={styles.hint}>{"Ücretsiz hakların her ayın 1'inde yenilenir."}</Text>
+          {SALES_ENABLED && (
+            <Button
+              title="Deneme paketi al"
+              variant="ghost"
+              onPress={() => router.push('/credits')}
+              style={{ alignSelf: 'flex-start', paddingHorizontal: 0, minHeight: 36 }}
+            />
+          )}
         </Card>
 
         <Button
@@ -128,6 +133,7 @@ const styles = StyleSheet.create({
   card: { gap: 2 },
   label: { fontSize: 13, color: colors.muted },
   value: { fontSize: 16, color: colors.text, fontWeight: '600' },
+  hint: { fontSize: 13, color: colors.muted, marginTop: 4 },
   danger: {
     marginTop: 16,
     gap: 10,

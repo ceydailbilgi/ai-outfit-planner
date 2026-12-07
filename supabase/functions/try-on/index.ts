@@ -130,7 +130,7 @@ Deno.serve(async (req) => {
   if (consumed.source === 'none') {
     return json(
       {
-        error: `Bu ayki ${monthlyFree} ücretsiz deneme hakkın bitti. Deneme paketi alarak hemen devam edebilir ya da gelecek ayı bekleyebilirsin.`,
+        error: `Bu ayki ${monthlyFree} ücretsiz deneme hakkın bitti. Hakların her ayın 1'inde yenilenir. Daha önce denediğin kombinleri açmaya devam edebilirsin.`,
         code: 'LIMIT',
       },
       429,

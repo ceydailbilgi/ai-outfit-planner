@@ -8,10 +8,17 @@ export const PACK_CREDITS = 10;
 /** Sunucudaki TRYON_MONTHLY_FREE ile aynı tutulur (yalnızca gösterim için). */
 export const MONTHLY_FREE = 3;
 
+/**
+ * Paket satışı açık mı? Şimdilik KAPALI: uygulama yalnızca aylık ücretsiz haklarla çalışır.
+ * Açmak için: bunu true yap, app.json'daki blockedPermissions listesinden
+ * "com.android.vending.BILLING" satırını sil, yeni derleme al.
+ */
+export const SALES_ENABLED = false;
+
 const apiKey = process.env.EXPO_PUBLIC_REVENUECAT_ANDROID_KEY || '';
 
 /** Satın alma bu cihazda/derlemede kullanılabilir mi? */
-export const isPurchasesAvailable = Platform.OS === 'android' && apiKey.startsWith('goog_');
+export const isPurchasesAvailable = SALES_ENABLED && Platform.OS === 'android' && apiKey.startsWith('goog_');
 
 export type TryOnStatus = { monthlyFree: number; freeLeft: number; credits: number };
 

@@ -4,6 +4,7 @@ import { router, useLocalSearchParams } from 'expo-router';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { ActivityIndicator, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { Button, Notice } from '../src/components/ui';
+import { SALES_ENABLED } from '../src/lib/purchases';
 import { requestTryOn, TryOnError, type TryOnResult } from '../src/lib/tryon';
 import { colors, radius } from '../src/theme';
 
@@ -18,7 +19,8 @@ function remainingText(result: TryOnResult): string {
   if (typeof result.freeLeft !== 'number') return '';
   const credits = result.credits ?? 0;
   if (result.freeLeft > 0) return ` · Bu ay ${result.freeLeft} ücretsiz hakkın kaldı`;
-  return ` · ${credits} paket hakkın kaldı`;
+  if (credits > 0) return ` · ${credits} paket hakkın kaldı`;
+  return ' · Bu ayki ücretsiz hakların bitti, ayın 1\'inde yenilenir';
 }
 
 export default function TryOnScreen() {
@@ -70,7 +72,7 @@ export default function TryOnScreen() {
           {error.code === 'NO_PROFILE' ? (
             <Button title="Mankenimi seç" onPress={() => router.replace('/body')} />
           ) : error.code === 'LIMIT' ? (
-            <Button title="Deneme paketi al" onPress={() => router.push('/credits')} />
+            SALES_ENABLED ? <Button title="Deneme paketi al" onPress={() => router.push('/credits')} /> : null
           ) : (
             <Button title="Tekrar dene" variant="secondary" onPress={run} />
           )}
