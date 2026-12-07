@@ -3,7 +3,10 @@ import { supabase } from './supabase';
 export type TryOnResult = {
   imageUrl: string;
   cached: boolean;
-  remaining?: number;
+  /** Bu ay kalan ücretsiz deneme (yalnızca yeni üretimde) */
+  freeLeft?: number;
+  /** Kalan paket hakkı (yalnızca yeni üretimde) */
+  credits?: number;
 };
 
 export class TryOnError extends Error {

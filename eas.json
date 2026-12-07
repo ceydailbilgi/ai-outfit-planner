@@ -10,7 +10,8 @@
       "environment": "development",
       "env": {
         "EXPO_PUBLIC_SUPABASE_URL": "https://fkfirntesollyulxrnff.supabase.co",
-        "EXPO_PUBLIC_SUPABASE_ANON_KEY": "sb_publishable_XF4kmdALsysCA6ACM7LoqA_WhPk9j80"
+        "EXPO_PUBLIC_SUPABASE_ANON_KEY": "sb_publishable_XF4kmdALsysCA6ACM7LoqA_WhPk9j80",
+        "EXPO_PUBLIC_REVENUECAT_ANDROID_KEY": "goog_iycfUFUIgsJwpFTQGFUiJPJgjLS"
       }
     },
     "preview": {
@@ -21,7 +22,8 @@
       },
       "env": {
         "EXPO_PUBLIC_SUPABASE_URL": "https://fkfirntesollyulxrnff.supabase.co",
-        "EXPO_PUBLIC_SUPABASE_ANON_KEY": "sb_publishable_XF4kmdALsysCA6ACM7LoqA_WhPk9j80"
+        "EXPO_PUBLIC_SUPABASE_ANON_KEY": "sb_publishable_XF4kmdALsysCA6ACM7LoqA_WhPk9j80",
+        "EXPO_PUBLIC_REVENUECAT_ANDROID_KEY": "goog_iycfUFUIgsJwpFTQGFUiJPJgjLS"
       }
     },
     "production": {
@@ -32,7 +34,8 @@
       },
       "env": {
         "EXPO_PUBLIC_SUPABASE_URL": "https://fkfirntesollyulxrnff.supabase.co",
-        "EXPO_PUBLIC_SUPABASE_ANON_KEY": "sb_publishable_XF4kmdALsysCA6ACM7LoqA_WhPk9j80"
+        "EXPO_PUBLIC_SUPABASE_ANON_KEY": "sb_publishable_XF4kmdALsysCA6ACM7LoqA_WhPk9j80",
+        "EXPO_PUBLIC_REVENUECAT_ANDROID_KEY": "goog_iycfUFUIgsJwpFTQGFUiJPJgjLS"
       }
     }
   },

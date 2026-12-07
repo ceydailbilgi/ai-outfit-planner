@@ -7,6 +7,7 @@ import { SafeAreaView } from 'react-native-safe-area-context';
 import { Button, Card } from '../../src/components/ui';
 import { PRIVACY_POLICY_URL } from '../../src/config';
 import { bodySummary, fetchBodyProfile, type BodyProfile } from '../../src/lib/body';
+import { fetchTryOnStatus, type TryOnStatus } from '../../src/lib/purchases';
 import { functionErrorMessage, supabase } from '../../src/lib/supabase';
 import { colors } from '../../src/theme';
 
@@ -15,6 +16,7 @@ export default function ProfileScreen() {
   const [count, setCount] = useState<number | null>(null);
   const [deleting, setDeleting] = useState(false);
   const [body, setBody] = useState<BodyProfile | null>(null);
+  const [tryon, setTryon] = useState<TryOnStatus | null>(null);
 
   useFocusEffect(
     useCallback(() => {
@@ -26,6 +28,9 @@ export default function ProfileScreen() {
       fetchBodyProfile()
         .then(setBody)
         .catch(() => setBody(null));
+      fetchTryOnStatus()
+        .then(setTryon)
+        .catch(() => setTryon(null));
     }, []),
   );
 
@@ -78,6 +83,19 @@ export default function ProfileScreen() {
             title={body ? 'Değiştir' : 'Mankenimi seç'}
             variant="ghost"
             onPress={() => router.push('/body')}
+            style={{ alignSelf: 'flex-start', paddingHorizontal: 0, minHeight: 36 }}
+          />
+        </Card>
+
+        <Card style={styles.card}>
+          <Text style={styles.label}>Mankende deneme hakların</Text>
+          <Text style={styles.value}>
+            {tryon ? `Bu ay ${tryon.freeLeft}/${tryon.monthlyFree} ücretsiz · ${tryon.credits} paket hakkı` : '…'}
+          </Text>
+          <Button
+            title="Deneme paketi al"
+            variant="ghost"
+            onPress={() => router.push('/credits')}
             style={{ alignSelf: 'flex-start', paddingHorizontal: 0, minHeight: 36 }}
           />
         </Card>

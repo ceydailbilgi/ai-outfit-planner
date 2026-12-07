@@ -14,6 +14,13 @@ const TIPS = [
   'Son dokunuşlar yapılıyor…',
 ];
 
+function remainingText(result: TryOnResult): string {
+  if (typeof result.freeLeft !== 'number') return '';
+  const credits = result.credits ?? 0;
+  if (result.freeLeft > 0) return ` · Bu ay ${result.freeLeft} ücretsiz hakkın kaldı`;
+  return ` · ${credits} paket hakkın kaldı`;
+}
+
 export default function TryOnScreen() {
   const { ids } = useLocalSearchParams<{ ids: string }>();
   const [result, setResult] = useState<TryOnResult | null>(null);
@@ -62,9 +69,11 @@ export default function TryOnScreen() {
           <Notice tone="danger" text={error.message} />
           {error.code === 'NO_PROFILE' ? (
             <Button title="Mankenimi seç" onPress={() => router.replace('/body')} />
-          ) : error.code !== 'LIMIT' ? (
+          ) : error.code === 'LIMIT' ? (
+            <Button title="Deneme paketi al" onPress={() => router.push('/credits')} />
+          ) : (
             <Button title="Tekrar dene" variant="secondary" onPress={run} />
-          ) : null}
+          )}
         </>
       )}
 
@@ -76,7 +85,7 @@ export default function TryOnScreen() {
             <Text style={styles.metaText}>
               {result.cached
                 ? 'Bu kombini daha önce denemiştin, kayıtlı görsel gösteriliyor.'
-                : `Yapay zekâ ile oluşturuldu${typeof result.remaining === 'number' ? ` · Bugün ${result.remaining} deneme hakkın kaldı` : ''}.`}
+                : `Yapay zekâ ile oluşturuldu${remainingText(result)}.`}
             </Text>
           </View>
           <Text style={styles.disclaimer}>

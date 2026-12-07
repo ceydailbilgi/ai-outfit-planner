@@ -4,7 +4,8 @@
 //
 // Gerekli secret:  GEMINI_TRYON_API_KEY  (faturalandırması açık ayrı proje; yoksa GEMINI_API_KEY)
 // İsteğe bağlı:    GEMINI_TRYON_MODEL    (varsayılan: gemini-3.1-flash-lite-image)
-//                  TRYON_DAILY_LIMIT     (kullanıcı başına günlük yeni görsel, varsayılan: 3)
+//                  TRYON_MONTHLY_FREE    (kullanıcı başına aylık ücretsiz yeni görsel, varsayılan: 3)
+// Aylık ücretsiz hak bitince satın alınan paket hakları (tryon_credits) kullanılır.
 
 import { adminClient, corsHeaders, json, requireUser } from '../_shared/supabase.ts';
 
@@ -117,24 +118,29 @@ Deno.serve(async (req) => {
     if (url) return json({ imageUrl: url, cached: true });
   }
 
-  // Günlük sınır (yalnızca yeni üretimler sayılır)
-  const limit = Number(Deno.env.get('TRYON_DAILY_LIMIT') ?? '3');
-  const { data: used, error: usageError } = await admin.rpc('increment_tryon_usage', { p_user: user.id });
-  if (usageError) {
+  // Hak kontrolü (yalnızca yeni üretimler sayılır): önce aylık ücretsiz, sonra paket
+  const monthlyFree = Number(Deno.env.get('TRYON_MONTHLY_FREE') ?? '3');
+  const { data: consumed, error: usageError } = await admin
+    .rpc('consume_tryon', { p_user: user.id, p_monthly_free: monthlyFree })
+    .single<{ source: 'free' | 'pack' | 'none'; free_left: number; credits_left: number }>();
+  if (usageError || !consumed) {
     console.error('usage error', usageError);
     return json({ error: 'Deneme hakkı kontrol edilemedi.' }, 500);
   }
+  if (consumed.source === 'none') {
+    return json(
+      {
+        error: `Bu ayki ${monthlyFree} ücretsiz deneme hakkın bitti. Deneme paketi alarak hemen devam edebilir ya da gelecek ayı bekleyebilirsin.`,
+        code: 'LIMIT',
+      },
+      429,
+    );
+  }
   // Başarısız bir üretim kullanıcının hakkından düşmesin.
   const refund = async () => {
-    if (typeof used !== 'number') return;
-    const today = new Date().toISOString().slice(0, 10);
-    await admin.from('tryon_usage').update({ count: Math.max(0, used - 1) }).eq('user_id', user.id).eq('day', today);
+    const { error } = await admin.rpc('refund_tryon', { p_user: user.id, p_source: consumed.source });
+    if (error) console.error('refund error', error);
   };
-
-  if (typeof used === 'number' && used > limit) {
-    await refund();
-    return json({ error: `Bugünkü mankende deneme hakkın (${limit}) doldu. Yarın tekrar deneyebilirsin.`, code: 'LIMIT' }, 429);
-  }
 
   // Fotoğrafları depodan oku
   const parts: Record<string, unknown>[] = [];
@@ -213,5 +219,5 @@ Plain light background, soft studio lighting, the whole mannequin visible from h
   await admin.from('tryon_results').upsert({ user_id: user.id, cache_key: cacheKey, image_path: path }, { onConflict: 'user_id,cache_key' });
 
   const url = await signed(path);
-  return json({ imageUrl: url, cached: false, remaining: Math.max(0, limit - (used as number)) });
+  return json({ imageUrl: url, cached: false, freeLeft: consumed.free_left, credits: consumed.credits_left });
 });

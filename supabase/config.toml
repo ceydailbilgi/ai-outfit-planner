@@ -11,3 +11,7 @@ verify_jwt = false
 
 [functions.delete-account]
 verify_jwt = false
+
+# RevenueCat webhook'u kendi Authorization değeriyle doğrulanır (kullanıcı oturumu yok).
+[functions.revenuecat-webhook]
+verify_jwt = false
