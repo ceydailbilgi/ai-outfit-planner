@@ -33,7 +33,8 @@ Deno.serve(async (req) => {
     }
   }
 
-  const all = [...paths];
+  // Yalnızca kullanıcının kendi klasöründeki dosyalar silinir.
+  const all = [...paths].filter((p) => p.startsWith(`${user.id}/`) && !p.includes('..'));
   for (let i = 0; i < all.length; i += 100) {
     const { error } = await admin.storage.from(BUCKET).remove(all.slice(i, i + 100));
     if (error) console.error('storage remove error', error);

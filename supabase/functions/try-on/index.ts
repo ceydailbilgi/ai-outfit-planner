@@ -36,6 +36,15 @@ const CATEGORY_EN: Record<string, string> = {
   accessory: 'accessory',
 };
 
+// Kullanıcının yazdığı metni isteme eklemeden önce temizler.
+const clean = (v: unknown, max: number) =>
+  String(v ?? '')
+    // deno-lint-ignore no-control-regex
+    .replace(/[\u0000-\u001f\u007f|`<>{}\[\]"]/g, ' ')
+    .replace(/\s+/g, ' ')
+    .trim()
+    .slice(0, max);
+
 type Item = { id: string; category: string; sub_category: string | null; color: string | null; image_path: string | null };
 type Profile = { mannequin: string; body_type: string; height_class: string };
 
@@ -95,7 +104,9 @@ Deno.serve(async (req) => {
     console.error('items error', itemsError);
     return json({ error: 'Kıyafetler okunamadı.' }, 500);
   }
-  const items = ((rows ?? []) as Item[]).filter((i) => i.image_path);
+  // Yalnızca kullanıcının kendi klasöründeki fotoğraflar kullanılır.
+  const ownPrefix = `${user.id}/`;
+  const items = ((rows ?? []) as Item[]).filter((i) => i.image_path?.startsWith(ownPrefix));
   if (items.length === 0) return json({ error: 'Kıyafet fotoğrafları bulunamadı.' }, 400);
 
   const cacheKey = await sha256(
@@ -156,7 +167,7 @@ Deno.serve(async (req) => {
     }
     parts.push({ inline_data: { mime_type: mimeOf(item.image_path!), data: encodeBase64(new Uint8Array(await file.arrayBuffer())) } });
     descriptions.push(
-      `- ${CATEGORY_EN[item.category] ?? item.category}: ${[item.color, item.sub_category].filter(Boolean).join(' ') || 'see photo'}`,
+      `- ${CATEGORY_EN[item.category] ?? item.category}: ${[clean(item.color, 40), clean(item.sub_category, 60)].filter(Boolean).join(' ') || 'see photo'}`,
     );
   }
   if (parts.length === 0) {
