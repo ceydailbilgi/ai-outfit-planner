@@ -3,7 +3,7 @@ import { useFocusEffect } from 'expo-router';
 import { useCallback, useState } from 'react';
 import { Alert, ScrollView, StyleSheet, Text, View } from 'react-native';
 import type { PurchasesStoreProduct } from 'react-native-purchases';
-import { Button, Card, Notice } from '../src/components/ui';
+import { Button, Card, Checkbox, Notice } from '../src/components/ui';
 import {
   buyPack,
   fetchTryOnStatus,
@@ -20,6 +20,7 @@ export default function CreditsScreen() {
   const [pack, setPack] = useState<PurchasesStoreProduct | null>(null);
   const [packError, setPackError] = useState<string | null>(null);
   const [buying, setBuying] = useState(false);
+  const [waiver, setWaiver] = useState(false);
 
   const refresh = useCallback(() => {
     fetchTryOnStatus()
@@ -90,7 +91,29 @@ export default function CreditsScreen() {
         {isPurchasesAvailable ? (
           <>
             {packError && <Notice tone="danger" text={packError} />}
-            <Button title={pack ? `Satın al · ${pack.priceString}` : 'Yükleniyor…'} onPress={buy} loading={buying} disabled={!pack} />
+            <View style={styles.info}>
+              <Text style={styles.infoTitle}>Ön bilgilendirme</Text>
+              <Text style={styles.infoText}>
+                Satıcı: Ceyda İlbilgi (AI Outfit Planner) · İletişim: ilbilgiceyda@gmail.com{'\n'}
+                Ürün: {PACK_CREDITS} mankende deneme hakkı (dijital içerik, süresiz){'\n'}
+                Toplam fiyat (vergiler dahil): {pack?.priceString ?? '…'} · Tek seferlik ödeme, abonelik değildir,
+                otomatik yenilenmez.{'\n'}
+                Ödeme Google Play üzerinden alınır; haklar ödemeden hemen sonra hesabına tanımlanır.
+              </Text>
+            </View>
+            <Checkbox checked={waiver} onChange={setWaiver}>
+              <Text style={styles.infoText}>
+                Hakların ödemeden hemen sonra hesabıma tanımlanacağını ve bu nedenle Mesafeli Sözleşmeler
+                Yönetmeliği m.15/1-ğ uyarınca <Text style={{ fontWeight: '700' }}>cayma hakkımın bulunmadığını</Text>{' '}
+                biliyor ve onaylıyorum.
+              </Text>
+            </Checkbox>
+            <Button
+              title={pack ? `Ödemeyi onaylıyorum · ${pack.priceString}` : 'Yükleniyor…'}
+              onPress={buy}
+              loading={buying}
+              disabled={!pack || !waiver}
+            />
           </>
         ) : (
           <Notice text="Satın alma bu sürümde kullanılamıyor. Uygulamayı Google Play'den güncelle." />
@@ -123,5 +146,8 @@ const styles = StyleSheet.create({
   packTitle: { flex: 1, fontSize: 18, fontWeight: '800', color: colors.text },
   price: { fontSize: 18, fontWeight: '800', color: colors.primary },
   packText: { color: colors.text, fontSize: 14, lineHeight: 20 },
+  info: { gap: 4, padding: 12, borderRadius: radius.md, backgroundColor: colors.surface },
+  infoTitle: { fontWeight: '700', color: colors.text },
+  infoText: { color: colors.text, fontSize: 13, lineHeight: 19 },
   legal: { color: colors.muted, fontSize: 12, lineHeight: 17 },
 });

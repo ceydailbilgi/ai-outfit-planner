@@ -89,11 +89,11 @@ export default function LoginScreen() {
             </Link>
           ) : (
             <Text style={styles.legal}>
-              Hesap oluşturarak{' '}
+              Kişisel verilerinin nasıl işlendiğini{' '}
               <Text style={styles.linkInline} onPress={() => WebBrowser.openBrowserAsync(PRIVACY_POLICY_URL)}>
-                gizlilik politikasını
+                aydınlatma metninde
               </Text>{' '}
-              kabul etmiş olursun.
+              okuyabilirsin. Hesabını oluşturduktan sonra senden ayrıca onay istenecek.
             </Text>
           )}
         </ScrollView>

@@ -1,3 +1,5 @@
+import { supabase } from './supabase';
+
 export type Weather = {
   temperature: number; // şu anki sıcaklık, °C
   feelsLike: number; // hissedilen sıcaklık, °C
@@ -25,19 +27,12 @@ function describeWeather(code: number): string {
   return 'Bilinmiyor';
 }
 
+/** Hava durumu kendi sunucumuz üzerinden alınır (kullanıcının IP adresi Open-Meteo'ya gitmez). */
 export async function fetchWeather(latitude: number, longitude: number): Promise<Weather> {
-  const url =
-    `https://api.open-meteo.com/v1/forecast?latitude=${latitude}&longitude=${longitude}` +
-    `&current=temperature_2m,apparent_temperature,weather_code,wind_speed_10m` +
-    `&daily=temperature_2m_max,temperature_2m_min,precipitation_probability_max` +
-    `&timezone=auto`;
-
-  const response = await fetch(url);
-  if (!response.ok) {
-    throw new Error('Hava durumu alınamadı (' + response.status + ')');
+  const { data, error } = await supabase.functions.invoke<any>('weather', { body: { latitude, longitude } });
+  if (error || !data?.current) {
+    throw new Error('Hava durumu alınamadı.');
   }
-
-  const data = await response.json();
 
   return {
     temperature: data.current.temperature_2m,
@@ -49,4 +44,4 @@ export async function fetchWeather(latitude: number, longitude: number): Promise
     weatherCode: data.current.weather_code,
     description: describeWeather(data.current.weather_code),
   };
-}
+}

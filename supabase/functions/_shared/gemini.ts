@@ -1,6 +1,9 @@
 // Google Gemini çağrısı. Model bulunamazsa sıradaki modeli dener.
 //
-// Gerekli secret:  GEMINI_API_KEY
+// Anahtar: önce faturalandırması açık projenin anahtarı (GEMINI_TRYON_API_KEY) kullanılır.
+// Ücretli Gemini API'de gönderilen veriler Google'ın ürünlerini geliştirmek için kullanılmaz;
+// ücretsiz katmanda kullanılabilir. Bu yüzden ücretsiz anahtar (GEMINI_API_KEY) yalnızca
+// ücretli anahtar tanımlı değilse kullanılır.
 // İsteğe bağlı:    GEMINI_MODEL (önce bu denenir)
 
 const FALLBACK_MODELS = ['gemini-flash-latest', 'gemini-2.5-flash', 'gemini-flash-lite-latest'];
@@ -29,8 +32,8 @@ export function geminiUserMessage(error: unknown): string {
 
 /** Metin istemi gönderir, JSON yanıtı ayrıştırıp döndürür. */
 export async function generateJson(prompt: string): Promise<unknown> {
-  const apiKey = Deno.env.get('GEMINI_API_KEY');
-  if (!apiKey) throw new GeminiError(500, 'GEMINI_API_KEY tanımlı değil');
+  const apiKey = Deno.env.get('GEMINI_TRYON_API_KEY') || Deno.env.get('GEMINI_API_KEY');
+  if (!apiKey) throw new GeminiError(500, 'Gemini API anahtarı tanımlı değil');
 
   const preferred = Deno.env.get('GEMINI_MODEL');
   const models = [...new Set([preferred, ...FALLBACK_MODELS].filter(Boolean) as string[])];

@@ -13,7 +13,7 @@
     "build:android": "eas build -p android --profile production",
     "build:apk": "eas build -p android --profile preview",
     "submit:android": "eas submit -p android --profile production",
-    "functions:deploy": "supabase functions deploy suggest-outfit --use-api && supabase functions deploy try-on --use-api && supabase functions deploy delete-account --use-api && supabase functions deploy revenuecat-webhook --use-api"
+    "functions:deploy": "supabase functions deploy suggest-outfit --use-api && supabase functions deploy try-on --use-api && supabase functions deploy delete-account --use-api && supabase functions deploy revenuecat-webhook --use-api && supabase functions deploy weather --use-api"
   },
   "dependencies": {
     "@expo/vector-icons": "^15.0.3",

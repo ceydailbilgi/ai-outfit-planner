@@ -15,3 +15,6 @@ verify_jwt = false
 # RevenueCat webhook'u kendi Authorization değeriyle doğrulanır (kullanıcı oturumu yok).
 [functions.revenuecat-webhook]
 verify_jwt = false
+
+[functions.weather]
+verify_jwt = false

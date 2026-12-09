@@ -1,3 +1,4 @@
+import Ionicons from '@expo/vector-icons/Ionicons';
 import type { ReactNode } from 'react';
 import {
   ActivityIndicator,
@@ -76,6 +77,20 @@ export function Card({ children, style }: { children: ReactNode; style?: StylePr
   return <View style={[styles.card, style]}>{children}</View>;
 }
 
+export function Checkbox({ checked, onChange, children }: { checked: boolean; onChange: (v: boolean) => void; children: ReactNode }) {
+  return (
+    <Pressable
+      accessibilityRole="checkbox"
+      accessibilityState={{ checked }}
+      onPress={() => onChange(!checked)}
+      style={styles.checkRow}
+    >
+      <Ionicons name={checked ? 'checkbox' : 'square-outline'} size={24} color={colors.primary} />
+      <View style={{ flex: 1 }}>{children}</View>
+    </Pressable>
+  );
+}
+
 export function Notice({ text, tone = 'info' }: { text: string; tone?: 'info' | 'danger' }) {
   return (
     <View style={[styles.notice, tone === 'danger' ? styles.noticeDanger : styles.noticeInfo]}>
@@ -121,6 +136,7 @@ const styles = StyleSheet.create({
   chipText: { color: colors.text, fontSize: 14 },
   chipTextSelected: { color: '#fff', fontWeight: '600' },
   field: { gap: 6 },
+  checkRow: { flexDirection: 'row', gap: 10, alignItems: 'flex-start' },
   label: { fontSize: 14, fontWeight: '600', color: colors.muted },
   input: {
     backgroundColor: colors.surface,

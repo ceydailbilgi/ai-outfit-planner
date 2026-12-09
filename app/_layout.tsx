@@ -5,6 +5,8 @@ import { StatusBar } from 'expo-status-bar';
 import { useEffect, useState } from 'react';
 import { StyleSheet, Text, View } from 'react-native';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
+import ConsentScreen from '../src/components/ConsentScreen';
+import { hasConsent } from '../src/lib/consent';
 import { isSupabaseConfigured, supabase } from '../src/lib/supabase';
 import { colors } from '../src/theme';
 
@@ -13,6 +15,27 @@ SplashScreen.preventAutoHideAsync().catch(() => {});
 export default function RootLayout() {
   const [session, setSession] = useState<Session | null>(null);
   const [ready, setReady] = useState(!isSupabaseConfigured);
+  // KVKK onayı, oturumdaki kullanıcıya göre tutulur
+  const [consentState, setConsentState] = useState<{ user: string; ok: boolean } | null>(null);
+  const userId = session?.user.id;
+  const consent: 'unknown' | 'yes' | 'no' =
+    userId && consentState?.user === userId ? (consentState.ok ? 'yes' : 'no') : 'unknown';
+  const setConsent = (value: 'yes') => userId && setConsentState({ user: userId, ok: value === 'yes' });
+
+  useEffect(() => {
+    if (!userId) return;
+    let active = true;
+    hasConsent()
+      .then((ok) => active && setConsentState({ user: userId, ok }))
+      .catch((e) => {
+        // Tablo henüz yoksa ya da bağlantı hatasında kullanıcıyı kilitleme
+        console.warn('consent check failed', e?.message);
+        if (active) setConsentState({ user: userId, ok: true });
+      });
+    return () => {
+      active = false;
+    };
+  }, [userId]);
 
   useEffect(() => {
     if (!isSupabaseConfigured) {
@@ -30,6 +53,7 @@ export default function RootLayout() {
 
     const { data: listener } = supabase.auth.onAuthStateChange((_event, newSession) => {
       setSession(newSession);
+      if (!newSession) setConsentState(null); // çıkışta onay durumu yeniden sorulsun
     });
 
     return () => listener.subscription.unsubscribe();
@@ -48,6 +72,16 @@ export default function RootLayout() {
   }
 
   if (!ready) return null; // açılış ekranı görünür kalır
+  if (session && consent === 'unknown') return null;
+
+  if (session && consent === 'no') {
+    return (
+      <SafeAreaProvider>
+        <StatusBar style="dark" />
+        <ConsentScreen onAccepted={() => setConsent('yes')} />
+      </SafeAreaProvider>
+    );
+  }
 
   return (
     <SafeAreaProvider>

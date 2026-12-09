@@ -7,6 +7,7 @@ import { SafeAreaView } from 'react-native-safe-area-context';
 import { Button, Card } from '../../src/components/ui';
 import { PRIVACY_POLICY_URL } from '../../src/config';
 import { bodySummary, fetchBodyProfile, type BodyProfile } from '../../src/lib/body';
+import { withdrawConsent } from '../../src/lib/consent';
 import { fetchTryOnStatus, SALES_ENABLED, type TryOnStatus } from '../../src/lib/purchases';
 import { functionErrorMessage, supabase } from '../../src/lib/supabase';
 import { colors } from '../../src/theme';
@@ -53,6 +54,27 @@ export default function ProfileScreen() {
       setDeleting(false);
     }
   };
+
+  const confirmWithdraw = () =>
+    Alert.alert(
+      'Açık rızanı geri çek',
+      'Verilerinin yurt dışına aktarılmasına verdiğin açık rıza geri alınacak ve hesabından çıkış yapılacak. Uygulamayı tekrar kullanmak istediğinde yeniden onay vermen gerekir. Verilerinin silinmesini istiyorsan “Hesabımı sil” adımını kullan.',
+      [
+        { text: 'Vazgeç', style: 'cancel' },
+        {
+          text: 'Geri çek',
+          style: 'destructive',
+          onPress: async () => {
+            try {
+              await withdrawConsent();
+              await supabase.auth.signOut();
+            } catch (e: any) {
+              Alert.alert('Hata', e?.message || 'İşlem yapılamadı.');
+            }
+          },
+        },
+      ],
+    );
 
   const confirmDelete = () =>
     Alert.alert(
@@ -106,10 +128,11 @@ export default function ProfileScreen() {
         </Card>
 
         <Button
-          title="Gizlilik politikası"
+          title="Gizlilik ve aydınlatma metni"
           variant="secondary"
           onPress={() => WebBrowser.openBrowserAsync(PRIVACY_POLICY_URL)}
         />
+        <Button title="Açık rızamı geri çek" variant="ghost" onPress={confirmWithdraw} disabled={deleting} />
         <Button title="Çıkış yap" variant="secondary" onPress={signOut} disabled={deleting} />
 
         <View style={styles.danger}>
