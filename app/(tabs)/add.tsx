@@ -9,6 +9,7 @@ import { insertItem, type ClosetItemInput } from '../../src/lib/closet';
 import { pickImage, type PickedImage, uploadImage } from '../../src/lib/images';
 import { supabase } from '../../src/lib/supabase';
 import { colors, radius } from '../../src/theme';
+import { t } from '../../src/i18n';
 
 export default function AddScreen() {
   const [image, setImage] = useState<PickedImage | null>(null);
@@ -20,7 +21,7 @@ export default function AddScreen() {
       const picked = await pickImage(source);
       if (picked) setImage(picked);
     } catch (error: any) {
-      Alert.alert('Fotoğraf', error?.message || 'Fotoğraf alınamadı.');
+      Alert.alert(t('add.photo'), error?.message || t('add.photoFailed'));
     }
   };
 
@@ -30,19 +31,19 @@ export default function AddScreen() {
   };
 
   const save = async () => {
-    if (!image) return Alert.alert('Eksik bilgi', 'Önce bir fotoğraf çek ya da seç.');
-    if (!form.category) return Alert.alert('Eksik bilgi', 'Bir kategori seç.');
+    if (!image) return Alert.alert(t('add.missing'), t('add.needPhoto'));
+    if (!form.category) return Alert.alert(t('add.missing'), t('add.needCategory'));
 
     setSaving(true);
     try {
       const { data } = await supabase.auth.getUser();
-      if (!data.user) throw new Error('Oturum bulunamadı, tekrar giriş yap.');
+      if (!data.user) throw new Error(t('err.noSession'));
       const path = await uploadImage(data.user.id, image.base64);
       await insertItem(path, { ...form, sub_category: form.sub_category.trim(), color: form.color.trim() });
       reset();
-      Alert.alert('Kaydedildi', 'Kıyafet gardırobuna eklendi.');
+      Alert.alert(t('add.saved'), t('add.savedText'));
     } catch (error: any) {
-      Alert.alert('Hata', error?.message || 'Kayıt sırasında bir hata oluştu.');
+      Alert.alert(t('common.error'), error?.message || t('add.failed'));
     } finally {
       setSaving(false);
     }
@@ -51,7 +52,7 @@ export default function AddScreen() {
   return (
     <SafeAreaView style={styles.safe} edges={['top']}>
       <ScrollView contentContainerStyle={styles.content} keyboardShouldPersistTaps="handled">
-        <Text style={styles.title}>Kıyafet ekle</Text>
+        <Text style={styles.title}>{t('add.title')}</Text>
 
         <View style={styles.imageBox}>
           {image ? (
@@ -59,21 +60,21 @@ export default function AddScreen() {
           ) : (
             <View style={styles.placeholder}>
               <Ionicons name="shirt-outline" size={48} color={colors.muted} />
-              <Text style={styles.placeholderText}>Kıyafetin fotoğrafını çek ya da galeriden seç</Text>
+              <Text style={styles.placeholderText}>{t('add.placeholder')}</Text>
             </View>
           )}
         </View>
 
         <View style={styles.row}>
-          <Button title="📷  Fotoğraf çek" variant="secondary" onPress={() => choose('camera')} style={styles.flex} />
-          <Button title="🖼  Galeriden seç" variant="secondary" onPress={() => choose('library')} style={styles.flex} />
+          <Button title={t('add.camera')} variant="secondary" onPress={() => choose('camera')} style={styles.flex} />
+          <Button title={t('add.gallery')} variant="secondary" onPress={() => choose('library')} style={styles.flex} />
         </View>
 
         {image && (
           <>
             <ItemForm value={form} onChange={setForm} />
-            <Button title="Gardıroba kaydet" onPress={save} loading={saving} />
-            <Button title="Vazgeç" variant="ghost" onPress={reset} disabled={saving} />
+            <Button title={t('add.save')} onPress={save} loading={saving} />
+            <Button title={t('common.cancel')} variant="ghost" onPress={reset} disabled={saving} />
           </>
         )}
       </ScrollView>

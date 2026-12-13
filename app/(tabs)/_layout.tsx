@@ -3,6 +3,7 @@ import { Tabs } from 'expo-router';
 import type { ComponentProps } from 'react';
 import type { ColorValue } from 'react-native';
 import { colors } from '../../src/theme';
+import { t } from '../../src/i18n';
 
 type IconName = ComponentProps<typeof Ionicons>['name'];
 
@@ -23,10 +24,10 @@ export default function TabLayout() {
         sceneStyle: { backgroundColor: colors.background },
       }}
     >
-      <Tabs.Screen name="index" options={{ title: 'Bugün', tabBarIcon: icon('partly-sunny-outline') }} />
-      <Tabs.Screen name="closet" options={{ title: 'Gardırop', tabBarIcon: icon('shirt-outline') }} />
-      <Tabs.Screen name="add" options={{ title: 'Ekle', tabBarIcon: icon('add-circle-outline') }} />
-      <Tabs.Screen name="profile" options={{ title: 'Profil', tabBarIcon: icon('person-circle-outline') }} />
+      <Tabs.Screen name="index" options={{ title: t('tabs.today'), tabBarIcon: icon('partly-sunny-outline') }} />
+      <Tabs.Screen name="closet" options={{ title: t('tabs.closet'), tabBarIcon: icon('shirt-outline') }} />
+      <Tabs.Screen name="add" options={{ title: t('tabs.add'), tabBarIcon: icon('add-circle-outline') }} />
+      <Tabs.Screen name="profile" options={{ title: t('tabs.profile'), tabBarIcon: icon('person-circle-outline') }} />
     </Tabs>
   );
 }

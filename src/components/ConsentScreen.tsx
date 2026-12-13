@@ -7,6 +7,7 @@ import { PRIVACY_POLICY_URL } from '../config';
 import { giveConsent } from '../lib/consent';
 import { supabase } from '../lib/supabase';
 import { colors } from '../theme';
+import { t } from '../i18n';
 
 export default function ConsentScreen({ onAccepted }: { onAccepted?: () => void }) {
   const [read, setRead] = useState(false);
@@ -21,7 +22,7 @@ export default function ConsentScreen({ onAccepted }: { onAccepted?: () => void 
       await giveConsent();
       onAccepted?.();
     } catch (e: any) {
-      Alert.alert('Kaydedilemedi', e?.message || 'İnternet bağlantını kontrol edip tekrar dene.');
+      Alert.alert(t('common.saveFailed'), e?.message || t('consent.netError'));
     } finally {
       setSaving(false);
     }
@@ -29,55 +30,59 @@ export default function ConsentScreen({ onAccepted }: { onAccepted?: () => void 
 
   const decline = () =>
     Alert.alert(
-      'Onay vermeden devam edilemiyor',
-      'Gardırobun ve fotoğrafların yurt dışındaki (Hindistan) sunucularda saklandığı için uygulama bu onay olmadan çalışamaz. Hesabından çıkış yapılacak. Hesabını tamamen silmek istersen giriş yapıp Profil → Hesabımı sil adımını kullanabilir ya da ilbilgiceyda@gmail.com adresine yazabilirsin.',
+      t('consent.declineTitle'),
+      t('consent.declineText'),
       [
-        { text: 'Vazgeç', style: 'cancel' },
-        { text: 'Çıkış yap', style: 'destructive', onPress: () => supabase.auth.signOut() },
+        { text: t('common.cancel'), style: 'cancel' },
+        { text: t('profile.signOut'), style: 'destructive', onPress: () => supabase.auth.signOut() },
       ],
     );
 
   return (
     <SafeAreaView style={styles.safe}>
       <ScrollView contentContainerStyle={styles.content}>
-        <Text style={styles.title}>Verilerin hakkında</Text>
+        <Text style={styles.title}>{t('consent.title')}</Text>
         <Text style={styles.text}>
-          Uygulamayı kullanmaya başlamadan önce kişisel verilerinin nasıl işlendiğini bilmeni istiyoruz.
+          {t('consent.intro')}
         </Text>
 
         <Card style={styles.card}>
-          <Text style={styles.point}>• Gardırobun, fotoğrafların ve hesabın Supabase’in Hindistan’daki (Mumbai) sunucularında saklanır.</Text>
+          <Text style={styles.point}>• {t('consent.p1')}</Text>
           <Text style={styles.point}>
-            • Kombin önerisi için kıyafetlerinin yazılı bilgileri; “Mankende gör” dersen o kombindeki kıyafet
-            fotoğrafları Google Gemini’ye (ABD) gönderilir.
+            • {t('consent.p2')}
           </Text>
           <Text style={styles.point}>
-            • Hava durumu için yaklaşık konumun, kimliğin olmadan Open-Meteo’ya iletilir.
+            • {t('consent.p3')}
           </Text>
-          <Text style={styles.point}>• Reklam, analitik ya da izleme yok; verilerin satılmaz.</Text>
-          <Button title="Aydınlatma metninin tamamını oku" variant="ghost" onPress={openPolicy} style={styles.link} />
+          <Text style={styles.point}>• {t('consent.p4')}</Text>
+          <Button title={t('consent.readFull')} variant="ghost" onPress={openPolicy} style={styles.link} />
         </Card>
 
         <View style={styles.checks}>
           <Checkbox checked={read} onChange={setRead}>
             <Text style={styles.checkText}>
-              Kişisel verilerimin işlenmesine ilişkin <Text style={styles.inline} onPress={openPolicy}>aydınlatma metnini</Text> okudum.
+              {t('consent.read1')}{' '}
+              <Text style={styles.inline} onPress={openPolicy}>
+                {t('consent.read2')}
+              </Text>{' '}
+              {t('consent.read3')}
             </Text>
           </Checkbox>
           <Checkbox checked={transfer} onChange={setTransfer}>
             <Text style={styles.checkText}>
-              Kişisel verilerimin, aydınlatma metninde belirtilen hizmet sağlayıcılar aracılığıyla yurt dışına
-              (Hindistan, ABD ve Avrupa) aktarılmasına <Text style={styles.bold}>açık rıza</Text> veriyorum.
+              {t('consent.transfer1')}{' '}
+              <Text style={styles.bold}>{t('consent.transfer2')}</Text>{' '}
+              {t('consent.transfer3')}
             </Text>
           </Checkbox>
         </View>
 
         <Text style={styles.small}>
-          Açık rızanı istediğin zaman Profil sekmesinden geri çekebilirsin.
+          {t('consent.withdrawHint')}
         </Text>
 
-        <Button title="Devam et" onPress={accept} loading={saving} disabled={!read || !transfer} />
-        <Button title="Onay vermiyorum" variant="ghost" onPress={decline} disabled={saving} />
+        <Button title={t('common.continue')} onPress={accept} loading={saving} disabled={!read || !transfer} />
+        <Button title={t('consent.decline')} variant="ghost" onPress={decline} disabled={saving} />
       </ScrollView>
     </SafeAreaView>
   );

@@ -8,17 +8,19 @@ import { Button, Card, Chip, Notice } from '../../src/components/ui';
 import { OCCASIONS, suggestOutfit, type Occasion } from '../../src/lib/ai';
 import { categoryLabel, fetchCloset, markWorn, type ClosetItem } from '../../src/lib/closet';
 import { getCoords } from '../../src/lib/location';
+import { loadSuggestion, saveSuggestion, type SavedSuggestion } from '../../src/lib/stylistCache';
 import { buildOutfit, currentSeason, targetWarmth, type Outfit, type Slot } from '../../src/lib/outfit';
 import { fetchWeather, type Weather } from '../../src/lib/weather';
 import { colors, radius } from '../../src/theme';
+import { t, temp, wind } from '../../src/i18n';
 
 const SLOT_LABELS: Record<Slot, string> = {
-  top: 'üst',
-  bottom: 'alt',
-  dress: 'elbise',
-  outerwear: 'dış giyim',
-  shoes: 'ayakkabı',
-  accessory: 'aksesuar',
+  top: t('slot.top'),
+  bottom: t('slot.bottom'),
+  dress: t('slot.dress'),
+  outerwear: t('slot.outerwear'),
+  shoes: t('slot.shoes'),
+  accessory: t('slot.accessory'),
 };
 
 const SLOT_ORDER: Slot[] = ['outerwear', 'top', 'dress', 'bottom', 'shoes', 'accessory'];
@@ -37,6 +39,7 @@ export default function TodayScreen() {
   const [aiLoading, setAiLoading] = useState(false);
   const [aiError, setAiError] = useState<string | null>(null);
   const [usingDefault, setUsingDefault] = useState(false);
+  const [defaultCity, setDefaultCity] = useState('');
   const [loading, setLoading] = useState(true);
   const [refreshing, setRefreshing] = useState(false);
   const [marking, setMarking] = useState(false);
@@ -44,7 +47,25 @@ export default function TodayScreen() {
   const requestId = useRef(0);
   const occasionRef = useRef<Occasion>('gunluk');
 
-  /** Yapay zekâ stilistten öneri ister; başarısız olursa kural tabanlı öneri ekranda kalır. */
+  /** Kaydedilmiş ya da yeni gelen yapay zekâ önerisini ekrana koyar. Parçalardan biri silinmişse false döner. */
+  const showSuggestion = useCallback((closet: ClosetItem[], w: Weather, suggestion: SavedSuggestion) => {
+    const byId = new Map(closet.map((i) => [i.id, i]));
+    const found = suggestion.itemIds.map((itemId) => byId.get(itemId)).filter((i): i is ClosetItem => !!i);
+    if (found.length === 0 || found.length !== suggestion.itemIds.length) return false;
+    const pieces = found
+      .map((item) => ({ slot: item.category as Slot, item }))
+      .sort((a, b) => SLOT_ORDER.indexOf(a.slot) - SLOT_ORDER.indexOf(b.slot));
+    setOutfit({ target: targetWarmth(w.feelsLike), pieces, missing: [] });
+    setExplanation(suggestion.explanation);
+    setMissingNote(suggestion.missing);
+    setSource('ai');
+    return true;
+  }, []);
+
+  /**
+   * Yapay zekâ stilistten öneri ister (günlük hakkından düşer). Yalnızca kullanıcı bir düğmeye
+   * bastığında çağrılır; başarısız olursa ekrandaki öneri kalır.
+   */
   const askStylist = useCallback(
     async (closet: ClosetItem[], w: Weather, occ: Occasion, lat: number | undefined, exclude: string[] = []) => {
       if (closet.length < 2) return;
@@ -59,25 +80,17 @@ export default function TodayScreen() {
           exclude,
         });
         if (id !== requestId.current) return; // daha yeni bir istek var
-        const byId = new Map(closet.map((i) => [i.id, i]));
-        const pieces = result.itemIds
-          .map((itemId) => byId.get(itemId))
-          .filter((i): i is ClosetItem => !!i)
-          .map((item) => ({ slot: item.category as Slot, item }))
-          .sort((a, b) => SLOT_ORDER.indexOf(a.slot) - SLOT_ORDER.indexOf(b.slot));
-        if (pieces.length === 0) throw new Error('Yapay zekâ bir kombin önermedi.');
-        setOutfit({ target: targetWarmth(w.feelsLike), pieces, missing: [] });
-        setExplanation(result.explanation);
-        setMissingNote(result.missing);
-        setSource('ai');
+        const suggestion = { itemIds: result.itemIds, explanation: result.explanation, missing: result.missing };
+        if (!showSuggestion(closet, w, suggestion)) throw new Error(t('ai.empty'));
+        saveSuggestion(occ, suggestion);
       } catch (e: any) {
         if (id !== requestId.current) return;
-        setAiError(e?.message || 'Yapay zekâ önerisi alınamadı.');
+        setAiError(e?.message || t('ai.failed'));
       } finally {
         if (id === requestId.current) setAiLoading(false);
       }
     },
-    [],
+    [showSuggestion],
   );
 
   const showRuleBased = (closet: ClosetItem[], w: Weather, lat: number | undefined) => {
@@ -92,23 +105,22 @@ export default function TodayScreen() {
     try {
       const coords = await getCoords();
       setUsingDefault(coords.isDefault);
+      setDefaultCity(coords.city ?? '');
       setLatitude(coords.latitude);
       const [w, closet] = await Promise.all([fetchWeather(coords.latitude, coords.longitude), fetchCloset()]);
       setWeather(w);
       setItems(closet);
-      // Önce anında kural tabanlı öneriyi göster, sonra yapay zekâya sor.
-      setOutfit(buildOutfit(closet, w, { latitude: coords.latitude }));
-      setSource('rules');
-      setExplanation('');
-      setMissingNote('');
-      askStylist(closet, w, occasionRef.current, coords.latitude);
+      // Bugün bu ortam için alınmış bir yapay zekâ önerisi varsa onu göster; yoksa hava durumuna
+      // göre hazırlanan ücretsiz öneriyi göster. Yapay zekâya yalnızca düğmeyle sorulur.
+      const saved = await loadSuggestion(occasionRef.current);
+      if (!saved || !showSuggestion(closet, w, saved)) showRuleBased(closet, w, coords.latitude);
     } catch (e: any) {
-      setError(e?.message || 'Veriler alınırken bir hata oluştu.');
+      setError(e?.message || t('today.loadFailed'));
     } finally {
       setLoading(false);
       setRefreshing(false);
     }
-  }, [askStylist]);
+  }, [showSuggestion]);
 
   // Sekmeye her dönüldüğünde yenile (yeni kıyafet eklenmiş olabilir).
   useFocusEffect(
@@ -121,7 +133,19 @@ export default function TodayScreen() {
     if (value === occasion) return;
     setOccasion(value);
     occasionRef.current = value;
-    if (weather) askStylist(items, weather, value, latitude);
+    if (!weather) return;
+    // Bu ortam için bugün alınmış öneri varsa onu göster; yoksa yeni öneriyi kullanıcı ister.
+    requestId.current++;
+    setAiLoading(false);
+    setAiError(null);
+    loadSuggestion(value).then((saved) => {
+      if (occasionRef.current !== value) return;
+      if (!saved || !showSuggestion(items, weather, saved)) showRuleBased(items, weather, latitude);
+    });
+  };
+
+  const askFirst = () => {
+    if (weather) askStylist(items, weather, occasion, latitude);
   };
 
   const another = () => {
@@ -144,9 +168,9 @@ export default function TodayScreen() {
     setMarking(true);
     try {
       await markWorn(outfit.pieces.map((p) => p.item.id));
-      Alert.alert('Harika!', 'Kombin bugün giyildi olarak kaydedildi. Önümüzdeki günlerde farklı parçalar öneririm.');
+      Alert.alert(t('today.great'), t('today.wornSaved'));
     } catch (e: any) {
-      Alert.alert('Hata', e?.message || 'Kaydedilemedi.');
+      Alert.alert(t('common.error'), e?.message || t('common.saveFailed'));
     } finally {
       setMarking(false);
     }
@@ -166,7 +190,7 @@ export default function TodayScreen() {
           />
         }
       >
-        <Text style={styles.title}>Bugün ne giysem?</Text>
+        <Text style={styles.title}>{t('today.title')}</Text>
 
         {loading && <ActivityIndicator style={{ marginTop: 40 }} size="large" color={colors.primary} />}
         {error && !loading && <Notice tone="danger" text={error} />}
@@ -175,27 +199,27 @@ export default function TodayScreen() {
           <>
             <Card style={styles.weather}>
               <View style={{ flex: 1 }}>
-                <Text style={styles.temp}>{Math.round(weather.temperature)}°</Text>
+                <Text style={styles.temp}>{temp(weather.temperature)}</Text>
                 <Text style={styles.description}>{weather.description}</Text>
               </View>
               <View style={styles.weatherDetails}>
-                <Text style={styles.detail}>Hissedilen {Math.round(weather.feelsLike)}°</Text>
+                <Text style={styles.detail}>{t('today.feelsLike', { t: temp(weather.feelsLike) })}</Text>
                 <Text style={styles.detail}>
-                  {Math.round(weather.tempMin)}° / {Math.round(weather.tempMax)}°
+                  {temp(weather.tempMin)} / {temp(weather.tempMax)}
                 </Text>
-                <Text style={styles.detail}>Yağış %{weather.precipitationProbability}</Text>
-                <Text style={styles.detail}>Rüzgâr {Math.round(weather.windSpeed)} km/sa</Text>
+                <Text style={styles.detail}>{t('today.rainChance', { n: weather.precipitationProbability })}</Text>
+                <Text style={styles.detail}>{t('today.wind', { w: wind(weather.windSpeed) })}</Text>
               </View>
             </Card>
 
             {usingDefault && (
-              <Text style={styles.note}>Konum izni verilmediği için varsayılan konumun (Adana) havası gösteriliyor.</Text>
+              <Text style={styles.note}>{t('today.defaultLoc', { city: defaultCity })}</Text>
             )}
             {weather.precipitationProbability >= 50 && (
-              <Notice text="☔ Yağış ihtimali yüksek, şemsiye ya da yağmurluk almayı unutma." />
+              <Notice text={t('today.umbrella')} />
             )}
 
-            <Text style={styles.section}>Nereye gidiyorsun?</Text>
+            <Text style={styles.section}>{t('today.where')}</Text>
             <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.chips}>
               {OCCASIONS.map((o) => (
                 <Chip key={o.value} label={o.label} selected={occasion === o.value} onPress={() => changeOccasion(o.value)} />
@@ -203,11 +227,11 @@ export default function TodayScreen() {
             </ScrollView>
 
             <View style={styles.sectionRow}>
-              <Text style={styles.section}>Önerilen kombin</Text>
+              <Text style={styles.section}>{t('today.suggested')}</Text>
               {source === 'ai' && !aiLoading && (
                 <View style={styles.badge}>
                   <Ionicons name="sparkles" size={12} color={colors.primary} />
-                  <Text style={styles.badgeText}>Yapay zekâ stilist</Text>
+                  <Text style={styles.badgeText}>{t('today.aiStylist')}</Text>
                 </View>
               )}
             </View>
@@ -215,8 +239,8 @@ export default function TodayScreen() {
             {items.length === 0 ? (
               <Card style={styles.emptyCard}>
                 <Ionicons name="sparkles-outline" size={36} color={colors.primary} />
-                <Text style={styles.emptyText}>Kombin önerebilmem için önce gardırobuna birkaç parça ekle.</Text>
-                <Button title="Kıyafet ekle" onPress={() => router.navigate('/add')} />
+                <Text style={styles.emptyText}>{t('today.emptyCloset')}</Text>
+                <Button title={t('closet.add')} onPress={() => router.navigate('/add')} />
               </Card>
             ) : (
               outfit && (
@@ -224,7 +248,7 @@ export default function TodayScreen() {
                   {aiLoading && (
                     <View style={styles.thinking}>
                       <ActivityIndicator color={colors.primary} />
-                      <Text style={styles.thinkingText}>Yapay zekâ stilist kombinini hazırlıyor…</Text>
+                      <Text style={styles.thinkingText}>{t('today.thinking')}</Text>
                     </View>
                   )}
 
@@ -256,18 +280,26 @@ export default function TodayScreen() {
                   {source === 'ai' && !!missingNote && <Text style={styles.note}>💡 {missingNote}</Text>}
                   {source === 'rules' && outfit.missing.length > 0 && (
                     <Text style={styles.note}>
-                      Daha iyi bir kombin için gardırobuna şunları ekleyebilirsin:{' '}
-                      {outfit.missing.map((m) => SLOT_LABELS[m]).join(', ')}.
+                      {t('today.missingRules', { list: outfit.missing.map((m) => SLOT_LABELS[m]).join(', ') })}
                     </Text>
                   )}
+                  {source === 'rules' && !aiLoading && !aiError && (
+                    <Card style={styles.askCard}>
+                      <Text style={styles.muted}>
+                        {t('today.askHint')}
+                      </Text>
+                      <Button title={t('today.ask')} onPress={askFirst} />
+                    </Card>
+                  )}
+
                   {aiError && !aiLoading && (
                     <Text style={styles.muted}>
-                      Yapay zekâ önerisi alınamadı ({aiError}). Hava durumuna göre hazırlanan öneri gösteriliyor.
+                      {t('today.aiError', { error: aiError })}
                     </Text>
                   )}
 
                   <Button
-                    title="👗  Mankende gör"
+                    title={t('today.tryOn')}
                     variant="secondary"
                     disabled={aiLoading || outfit.pieces.length === 0}
                     onPress={() =>
@@ -277,14 +309,14 @@ export default function TodayScreen() {
 
                   <View style={styles.row}>
                     <Button
-                      title="🔀  Başka kombin"
+                      title={t('today.another')}
                       variant="secondary"
                       onPress={another}
                       disabled={aiLoading}
                       style={styles.flex}
                     />
                     <Button
-                      title="✓  Bunu giydim"
+                      title={t('today.wore')}
                       onPress={wearToday}
                       loading={marking}
                       disabled={outfit.pieces.length === 0 || aiLoading}
@@ -352,5 +384,6 @@ const styles = StyleSheet.create({
   row: { flexDirection: 'row', gap: 12 },
   flex: { flex: 1 },
   emptyCard: { alignItems: 'center', gap: 12 },
+  askCard: { gap: 10 },
   emptyText: { textAlign: 'center', color: colors.muted, fontSize: 15 },
 });

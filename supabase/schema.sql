@@ -503,9 +503,11 @@ alter table public.closet_items add constraint closet_items_text_lengths
     and (seasons is null or char_length(seasons::text) <= 100)
   );
 
--- Kategori için ayrı bir değer listesi kuralı yok: eski kayıtlarda farklı değerler olabilir.
--- Uzunluk sınırı (en fazla 20 karakter) yukarıdaki kuralda.
+-- Eski kayıtlarda büyük harfle yazılmış kategorileri ('Top') düzelt, sonra yalnızca geçerli değerlere izin ver
+update public.closet_items set category = lower(category) where category <> lower(category);
 alter table public.closet_items drop constraint if exists closet_items_category_valid;
+alter table public.closet_items add constraint closet_items_category_valid
+  check (category in ('top', 'bottom', 'dress', 'outerwear', 'shoes', 'accessory'));
 
 
 notify pgrst, 'reload schema';

@@ -9,6 +9,7 @@ import ConsentScreen from '../src/components/ConsentScreen';
 import { hasConsent } from '../src/lib/consent';
 import { isSupabaseConfigured, supabase } from '../src/lib/supabase';
 import { colors } from '../src/theme';
+import { t } from '../src/i18n';
 
 SplashScreen.preventAutoHideAsync().catch(() => {});
 
@@ -96,14 +97,14 @@ export default function RootLayout() {
       >
         <Stack.Protected guard={!!session}>
           <Stack.Screen name="(tabs)" />
-          <Stack.Screen name="item/[id]" options={{ headerShown: true, title: 'Kıyafet' }} />
-          <Stack.Screen name="tryon" options={{ headerShown: true, title: 'Mankende dene' }} />
-          <Stack.Screen name="body" options={{ headerShown: true, title: 'Mankenim' }} />
-          <Stack.Screen name="credits" options={{ headerShown: true, title: 'Deneme hakların' }} />
+          <Stack.Screen name="item/[id]" options={{ headerShown: true, title: t('nav.item') }} />
+          <Stack.Screen name="tryon" options={{ headerShown: true, title: t('nav.tryon') }} />
+          <Stack.Screen name="body" options={{ headerShown: true, title: t('nav.body') }} />
+          <Stack.Screen name="credits" options={{ headerShown: true, title: t('nav.credits') }} />
         </Stack.Protected>
         <Stack.Protected guard={!session}>
           <Stack.Screen name="login" />
-          <Stack.Screen name="forgot-password" options={{ headerShown: true, title: 'Şifremi unuttum' }} />
+          <Stack.Screen name="forgot-password" options={{ headerShown: true, title: t('nav.forgot') }} />
         </Stack.Protected>
       </Stack>
     </SafeAreaProvider>

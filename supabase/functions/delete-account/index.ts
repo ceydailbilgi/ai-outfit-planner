@@ -1,6 +1,7 @@
 // Oturum açmış kullanıcının hesabını ve tüm verisini kalıcı olarak siler.
 // Google Play "uygulama içinden hesap silme" şartı için gereklidir.
 
+import { langOf, msg } from '../_shared/i18n.ts';
 import { adminClient, corsHeaders, json, requireUser } from '../_shared/supabase.ts';
 
 const BUCKET = 'closet-images';
@@ -9,9 +10,11 @@ Deno.serve(async (req) => {
   if (req.method === 'OPTIONS') return new Response('ok', { headers: corsHeaders });
   if (req.method !== 'POST') return json({ error: 'Method not allowed' }, 405);
 
+  const lang = langOf(await req.json().then((b) => b?.lang).catch(() => undefined));
+
   const admin = adminClient();
   const user = await requireUser(req, admin);
-  if (!user) return json({ error: 'Oturum gerekli.' }, 401);
+  if (!user) return json({ error: msg(lang, 'sessionRequired') }, 401);
 
   // 1) Fotoğraflar: kullanıcının klasörü + kayıtlarda geçen (eski sürümden kalma) yollar
   const paths = new Set<string>();
@@ -44,7 +47,7 @@ Deno.serve(async (req) => {
   const { error } = await admin.auth.admin.deleteUser(user.id);
   if (error) {
     console.error('delete user error', error);
-    return json({ error: 'Hesap silinemedi, lütfen tekrar dene.' }, 500);
+    return json({ error: msg(lang, 'deleteFailed') }, 500);
   }
 
   return json({ ok: true });

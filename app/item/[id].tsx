@@ -6,6 +6,7 @@ import { ItemForm } from '../../src/components/ItemForm';
 import { Button, Notice } from '../../src/components/ui';
 import { deleteItem, fetchItem, updateItem, type ClosetItem, type ClosetItemInput } from '../../src/lib/closet';
 import { colors, radius } from '../../src/theme';
+import { formatDate, t } from '../../src/i18n';
 
 export default function ItemScreen() {
   const { id } = useLocalSearchParams<{ id: string }>();
@@ -20,7 +21,7 @@ export default function ItemScreen() {
     fetchItem(id)
       .then((found) => {
         if (!active) return;
-        if (!found) return setError('Kıyafet bulunamadı.');
+        if (!found) return setError(t('item.notFound'));
         setItem(found);
         setForm({
           category: found.category,
@@ -30,7 +31,7 @@ export default function ItemScreen() {
           warmth_rating: found.warmth_rating,
         });
       })
-      .catch((e) => active && setError(e?.message || 'Yüklenemedi.'));
+      .catch((e) => active && setError(e?.message || t('common.loadFailed')));
     return () => {
       active = false;
     };
@@ -43,7 +44,7 @@ export default function ItemScreen() {
       await updateItem(id, { ...form, sub_category: form.sub_category.trim(), color: form.color.trim() });
       router.back();
     } catch (e: any) {
-      Alert.alert('Hata', e?.message || 'Kaydedilemedi.');
+      Alert.alert(t('common.error'), e?.message || t('common.saveFailed'));
     } finally {
       setSaving(false);
     }
@@ -51,10 +52,10 @@ export default function ItemScreen() {
 
   const confirmDelete = () => {
     if (!item) return;
-    Alert.alert('Kıyafeti sil', 'Bu kıyafet ve fotoğrafı kalıcı olarak silinecek.', [
-      { text: 'Vazgeç', style: 'cancel' },
+    Alert.alert(t('item.delete'), t('item.deleteText'), [
+      { text: t('common.cancel'), style: 'cancel' },
       {
-        text: 'Sil',
+        text: t('common.delete'),
         style: 'destructive',
         onPress: async () => {
           setDeleting(true);
@@ -62,7 +63,7 @@ export default function ItemScreen() {
             await deleteItem(item);
             router.back();
           } catch (e: any) {
-            Alert.alert('Hata', e?.message || 'Silinemedi.');
+            Alert.alert(t('common.error'), e?.message || t('common.deleteFailed'));
             setDeleting(false);
           }
         },
@@ -90,11 +91,11 @@ export default function ItemScreen() {
         contentFit="cover"
       />
       {item.last_worn_at && (
-        <Text style={styles.meta}>Son giyilme: {new Date(item.last_worn_at).toLocaleDateString('tr-TR')}</Text>
+        <Text style={styles.meta}>{t('item.lastWorn', { date: formatDate(item.last_worn_at) })}</Text>
       )}
       <ItemForm value={form} onChange={setForm} />
-      <Button title="Değişiklikleri kaydet" onPress={save} loading={saving} disabled={deleting} />
-      <Button title="Kıyafeti sil" variant="ghost" onPress={confirmDelete} loading={deleting} disabled={saving} />
+      <Button title={t('item.saveChanges')} onPress={save} loading={saving} disabled={deleting} />
+      <Button title={t('item.delete')} variant="ghost" onPress={confirmDelete} loading={deleting} disabled={saving} />
     </ScrollView>
   );
 }

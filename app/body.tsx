@@ -4,6 +4,7 @@ import { ActivityIndicator, Alert, ScrollView, StyleSheet, Text, View } from 're
 import { Button, Chip, Field } from '../src/components/ui';
 import { BODY_TYPES, fetchBodyProfile, HEIGHT_CLASSES, MANNEQUINS, saveBodyProfile } from '../src/lib/body';
 import { colors } from '../src/theme';
+import { t } from '../src/i18n';
 
 /** Mankende deneme için hazır manken seçimi. */
 export default function BodyScreen() {
@@ -31,7 +32,7 @@ export default function BodyScreen() {
       await saveBodyProfile({ mannequin, body_type: bodyType, height_class: height });
       router.back();
     } catch (e: any) {
-      Alert.alert('Hata', e?.message || 'Kaydedilemedi.');
+      Alert.alert(t('common.error'), e?.message || t('common.saveFailed'));
     } finally {
       setSaving(false);
     }
@@ -42,11 +43,10 @@ export default function BodyScreen() {
   return (
     <ScrollView contentContainerStyle={styles.content}>
       <Text style={styles.text}>
-        Kombinlerini görmek istediğin mankeni seç. Kendine en yakın seçenekleri işaretleyebilirsin; istediğin zaman
-        değiştirebilirsin.
+        {t('body.intro')}
       </Text>
 
-      <Field label="Manken">
+      <Field label={t('body.mannequin')}>
         <View style={styles.chips}>
           {MANNEQUINS.map((m) => (
             <Chip key={m.value} label={m.label} selected={mannequin === m.value} onPress={() => setMannequin(m.value)} />
@@ -54,7 +54,7 @@ export default function BodyScreen() {
         </View>
       </Field>
 
-      <Field label="Yapı">
+      <Field label={t('body.build')}>
         <View style={styles.chips}>
           {BODY_TYPES.map((b) => (
             <Chip key={b.value} label={b.label} selected={bodyType === b.value} onPress={() => setBodyType(b.value)} />
@@ -62,7 +62,7 @@ export default function BodyScreen() {
         </View>
       </Field>
 
-      <Field label="Boy">
+      <Field label={t('body.height')}>
         <View style={styles.chips}>
           {HEIGHT_CLASSES.map((h) => (
             <Chip key={h.value} label={h.label} selected={height === h.value} onPress={() => setHeight(h.value)} />
@@ -70,7 +70,7 @@ export default function BodyScreen() {
         </View>
       </Field>
 
-      <Button title="Kaydet" onPress={save} loading={saving} />
+      <Button title={t('common.save')} onPress={save} loading={saving} />
     </ScrollView>
   );
 }

@@ -44,13 +44,18 @@ export function currentSeason(date: Date, latitude = 39): string {
 const LAYER_WORDS = [
   'hırka', 'hirka', 'kardigan', 'cardigan', 'ceket', 'blazer', 'yelek', 'mont', 'kaban', 'palto',
   'trenç', 'trenc', 'parka', 'yağmurluk', 'yagmurluk', 'pardösü', 'pardesu', 'polar', 'kürk',
+  // English
+  'jacket', 'coat', 'gilet', 'trench', 'fleece', 'windbreaker', 'anorak', 'poncho', 'bomber', 'puffer',
+  'shacket', 'overshirt', 'fur',
 ];
 
 /** Dış katman mı? Dış giyim kategorisi ya da hırka/ceket gibi üstler. */
 export function isLayer(item: Pick<OutfitItem, 'category' | 'sub_category'>): boolean {
   if (item.category === 'outerwear') return true;
   if (item.category !== 'top') return false;
-  const name = (item.sub_category ?? '').toLocaleLowerCase('tr');
+  const raw = item.sub_category ?? '';
+  // Türkçe (I→ı) ve İngilizce (I→i) küçük harf kurallarının ikisiyle de bak.
+  const name = `${raw.toLocaleLowerCase('tr')} ${raw.toLowerCase()}`;
   return LAYER_WORDS.some((word) => name.includes(word));
 }
 

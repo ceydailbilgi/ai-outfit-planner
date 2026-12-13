@@ -2,6 +2,7 @@ import { decode } from 'base64-arraybuffer';
 import { ImageManipulator, SaveFormat } from 'expo-image-manipulator';
 import * as ImagePicker from 'expo-image-picker';
 import { supabase } from './supabase';
+import { t } from '../i18n';
 
 export const BUCKET = 'closet-images';
 const MAX_SIDE = 1024;
@@ -21,7 +22,7 @@ export async function pickImage(source: 'camera' | 'library'): Promise<PickedIma
   if (source === 'camera') {
     const permission = await ImagePicker.requestCameraPermissionsAsync();
     if (!permission.granted) {
-      throw new Error('Kamera izni verilmedi. Ayarlardan izin verebilir ya da galeriden seçebilirsin.');
+      throw new Error(t('img.noCamera'));
     }
     result = await ImagePicker.launchCameraAsync(options);
   } else {
@@ -39,7 +40,7 @@ export async function pickImage(source: 'camera' | 'library'): Promise<PickedIma
   const rendered = await context.renderAsync();
   const saved = await rendered.saveAsync({ format: SaveFormat.JPEG, compress: 0.75, base64: true });
 
-  if (!saved.base64) throw new Error('Fotoğraf işlenemedi.');
+  if (!saved.base64) throw new Error(t('img.failed'));
   return { uri: saved.uri, base64: saved.base64 };
 }
 

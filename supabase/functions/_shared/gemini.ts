@@ -6,6 +6,8 @@
 // ücretli anahtar tanımlı değilse kullanılır.
 // İsteğe bağlı:    GEMINI_MODEL (önce bu denenir)
 
+import { type Lang, msg } from './i18n.ts';
+
 const FALLBACK_MODELS = ['gemini-flash-latest', 'gemini-2.5-flash', 'gemini-flash-lite-latest'];
 
 export class GeminiError extends Error {
@@ -21,13 +23,12 @@ export class GeminiError extends Error {
  * Kullanıcıya gösterilecek sade Türkçe mesaj. Teknik ayrıntı (durum kodu, Google'ın
  * açıklaması) yalnızca sunucu kayıtlarına (Logs) yazılır.
  */
-export function geminiUserMessage(error: unknown): string {
+export function geminiUserMessage(error: unknown, lang: Lang = 'tr'): string {
   if (error instanceof GeminiError) {
     console.error(`Gemini unavailable: status ${error.status}`);
-    if (error.status === 429) return 'Yapay zekâ stilist şu an çok yoğun, biraz sonra tekrar dene.';
-    return 'Yapay zekâ stilist şu an kullanılamıyor.';
+    if (error.status === 429) return msg(lang, 'stylistBusy');
   }
-  return 'Yapay zekâ stilist şu an kullanılamıyor.';
+  return msg(lang, 'stylistUnavailable');
 }
 
 /** Metin istemi gönderir, JSON yanıtı ayrıştırıp döndürür. */

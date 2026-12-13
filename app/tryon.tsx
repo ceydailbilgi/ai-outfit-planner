@@ -7,20 +7,21 @@ import { Button, Notice } from '../src/components/ui';
 import { SALES_ENABLED } from '../src/lib/purchases';
 import { requestTryOn, TryOnError, type TryOnResult } from '../src/lib/tryon';
 import { colors, radius } from '../src/theme';
+import { t } from '../src/i18n';
 
 const TIPS = [
-  'Manken hazırlanıyor…',
-  'Kıyafetler giydiriliyor…',
-  'Renkler ve desenler kontrol ediliyor…',
-  'Son dokunuşlar yapılıyor…',
+  t('tryon.tip1'),
+  t('tryon.tip2'),
+  t('tryon.tip3'),
+  t('tryon.tip4'),
 ];
 
 function remainingText(result: TryOnResult): string {
   if (typeof result.freeLeft !== 'number') return '';
   const credits = result.credits ?? 0;
-  if (result.freeLeft > 0) return ` · Bu ay ${result.freeLeft} ücretsiz hakkın kaldı`;
-  if (credits > 0) return ` · ${credits} paket hakkın kaldı`;
-  return ' · Bu ayki ücretsiz hakların bitti, ayın 1\'inde yenilenir';
+  if (result.freeLeft > 0) return ' · ' + t('tryon.freeLeft', { n: result.freeLeft });
+  if (credits > 0) return ' · ' + t('tryon.creditsLeft', { n: credits });
+  return ' · ' + t('tryon.noneLeft');
 }
 
 export default function TryOnScreen() {
@@ -37,7 +38,7 @@ export default function TryOnScreen() {
     try {
       setResult(await requestTryOn((ids ?? '').split(',').filter(Boolean)));
     } catch (e) {
-      setError(e instanceof TryOnError ? e : new TryOnError('Mankende deneme yapılamadı.'));
+      setError(e instanceof TryOnError ? e : new TryOnError(t('tryon.failed')));
     } finally {
       setLoading(false);
     }
@@ -62,7 +63,7 @@ export default function TryOnScreen() {
         <View style={styles.loading}>
           <ActivityIndicator size="large" color={colors.primary} />
           <Text style={styles.loadingTitle}>{TIPS[tip]}</Text>
-          <Text style={styles.loadingText}>Bu işlem 10-60 saniye sürebilir.</Text>
+          <Text style={styles.loadingText}>{t('tryon.wait')}</Text>
         </View>
       )}
 
@@ -70,11 +71,11 @@ export default function TryOnScreen() {
         <>
           <Notice tone="danger" text={error.message} />
           {error.code === 'NO_PROFILE' ? (
-            <Button title="Mankenimi seç" onPress={() => router.replace('/body')} />
+            <Button title={t('tryon.pickMannequin')} onPress={() => router.replace('/body')} />
           ) : error.code === 'LIMIT' ? (
-            SALES_ENABLED ? <Button title="Deneme paketi al" onPress={() => router.push('/credits')} /> : null
+            SALES_ENABLED ? <Button title={t('credits.buy')} onPress={() => router.push('/credits')} /> : null
           ) : (
-            <Button title="Tekrar dene" variant="secondary" onPress={run} />
+            <Button title={t('common.retry')} variant="secondary" onPress={run} />
           )}
         </>
       )}
@@ -86,12 +87,12 @@ export default function TryOnScreen() {
             <Ionicons name="sparkles" size={14} color={colors.primary} />
             <Text style={styles.metaText}>
               {result.cached
-                ? 'Bu kombini daha önce denemiştin, kayıtlı görsel gösteriliyor.'
-                : `Yapay zekâ ile oluşturuldu${remainingText(result)}.`}
+                ? t('tryon.cached')
+                : t('tryon.generated') + remainingText(result) + '.'}
             </Text>
           </View>
           <Text style={styles.disclaimer}>
-            Görsel temsilidir; gerçek beden ve kalıp farklılık gösterebilir.
+            {t('tryon.disclaimer')}
           </Text>
         </>
       )}

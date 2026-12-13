@@ -1,6 +1,7 @@
 import { Platform } from 'react-native';
 import Purchases, { type PurchasesStoreProduct } from 'react-native-purchases';
 import { supabase } from './supabase';
+import { t } from '../i18n';
 
 /** Play Console'daki uygulama içi ürünün kimliği (sunucudaki PACKS ile aynı olmalı). */
 export const PACK_PRODUCT_ID = 'tryon_pack_10';
@@ -32,7 +33,7 @@ export async function fetchTryOnStatus(): Promise<TryOnStatus> {
 async function ensureConfigured(): Promise<void> {
   const { data } = await supabase.auth.getUser();
   const userId = data.user?.id;
-  if (!userId) throw new Error('Oturum bulunamadı, tekrar giriş yap.');
+  if (!userId) throw new Error(t('err.noSession'));
 
   if (!(await Purchases.isConfigured())) {
     Purchases.configure({ apiKey, appUserID: userId });
@@ -62,7 +63,7 @@ export async function buyPack(product: PurchasesStoreProduct): Promise<boolean> 
     return true;
   } catch (e: any) {
     if (e?.userCancelled) return false;
-    throw new Error(e?.message || 'Satın alma tamamlanamadı.');
+    throw new Error(e?.message || t('buy.failed'));
   }
 }
 

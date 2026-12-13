@@ -7,6 +7,7 @@ import { SafeAreaView } from 'react-native-safe-area-context';
 import { Button, Chip, Notice } from '../../src/components/ui';
 import { CATEGORIES, categoryLabel, fetchCloset, type ClosetItem } from '../../src/lib/closet';
 import { colors, radius } from '../../src/theme';
+import { t, tn } from '../../src/i18n';
 
 export default function ClosetScreen() {
   const [items, setItems] = useState<ClosetItem[]>([]);
@@ -20,7 +21,7 @@ export default function ClosetScreen() {
       setError(null);
       setItems(await fetchCloset());
     } catch (e: any) {
-      setError(e?.message || 'Gardırop yüklenemedi.');
+      setError(e?.message || t('closet.failed'));
     } finally {
       setLoading(false);
       setRefreshing(false);
@@ -39,13 +40,13 @@ export default function ClosetScreen() {
   return (
     <SafeAreaView style={styles.safe} edges={['top']}>
       <View style={styles.header}>
-        <Text style={styles.title}>Gardırobum</Text>
-        <Text style={styles.count}>{items.length} parça</Text>
+        <Text style={styles.title}>{t('closet.title')}</Text>
+        <Text style={styles.count}>{tn('closet.count', 'closet.count_one', items.length)}</Text>
       </View>
 
       <View>
         <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.filters}>
-          <Chip label="Tümü" selected={filter === null} onPress={() => setFilter(null)} />
+          <Chip label={t('closet.all')} selected={filter === null} onPress={() => setFilter(null)} />
           {CATEGORIES.map((c) => (
             <Chip key={c.value} label={c.label} selected={filter === c.value} onPress={() => setFilter(c.value)} />
           ))}
@@ -95,9 +96,9 @@ export default function ClosetScreen() {
             <View style={styles.empty}>
               <Ionicons name="shirt-outline" size={48} color={colors.muted} />
               <Text style={styles.emptyText}>
-                {filter ? 'Bu kategoride kıyafet yok.' : 'Gardırobun henüz boş. İlk kıyafetini ekle!'}
+                {filter ? t('closet.emptyCat') : t('closet.empty')}
               </Text>
-              {!filter && <Button title="Kıyafet ekle" onPress={() => router.navigate('/add')} />}
+              {!filter && <Button title={t('closet.add')} onPress={() => router.navigate('/add')} />}
             </View>
           }
         />

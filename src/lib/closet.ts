@@ -1,28 +1,29 @@
 import { removeImages, signedUrls } from './images';
 import { supabase } from './supabase';
+import { t } from '../i18n';
 
 export const CATEGORIES = [
-  { value: 'top', label: 'Üst' },
-  { value: 'bottom', label: 'Alt' },
-  { value: 'dress', label: 'Elbise / Tulum' },
-  { value: 'outerwear', label: 'Dış giyim' },
-  { value: 'shoes', label: 'Ayakkabı' },
-  { value: 'accessory', label: 'Aksesuar' },
+  { value: 'top', label: t('cat.top') },
+  { value: 'bottom', label: t('cat.bottom') },
+  { value: 'dress', label: t('cat.dress') },
+  { value: 'outerwear', label: t('cat.outerwear') },
+  { value: 'shoes', label: t('cat.shoes') },
+  { value: 'accessory', label: t('cat.accessory') },
 ] as const;
 
 export const SEASONS = [
-  { value: 'spring', label: 'İlkbahar' },
-  { value: 'summer', label: 'Yaz' },
-  { value: 'autumn', label: 'Sonbahar' },
-  { value: 'winter', label: 'Kış' },
+  { value: 'spring', label: t('season.spring') },
+  { value: 'summer', label: t('season.summer') },
+  { value: 'autumn', label: t('season.autumn') },
+  { value: 'winter', label: t('season.winter') },
 ] as const;
 
 export const WARMTH_LABELS: Record<number, string> = {
-  1: 'Çok ince',
-  2: 'İnce',
-  3: 'Orta',
-  4: 'Kalın',
-  5: 'Çok kalın',
+  1: t('warmth.1'),
+  2: t('warmth.2'),
+  3: t('warmth.3'),
+  4: t('warmth.4'),
+  5: t('warmth.5'),
 };
 
 export function categoryLabel(value: string): string {

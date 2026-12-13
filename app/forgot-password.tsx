@@ -3,6 +3,7 @@ import { Alert, ScrollView, StyleSheet, Text } from 'react-native';
 import { Button, Field, Input } from '../src/components/ui';
 import { supabase } from '../src/lib/supabase';
 import { colors } from '../src/theme';
+import { t } from '../src/i18n';
 
 /**
  * Kodla şifre sıfırlama: Supabase "Reset Password" e-posta şablonu {{ .Token }}
@@ -17,28 +18,28 @@ export default function ForgotPasswordScreen() {
 
   const sendCode = async () => {
     const trimmed = email.trim().toLowerCase();
-    if (!trimmed.includes('@')) return Alert.alert('E-posta', 'Geçerli bir e-posta adresi gir.');
+    if (!trimmed.includes('@')) return Alert.alert(t('auth.email'), t('auth.invalidEmail'));
     setLoading(true);
     const { error } = await supabase.auth.resetPasswordForEmail(trimmed);
     setLoading(false);
-    if (error) return Alert.alert('Hata', error.message);
+    if (error) return Alert.alert(t('common.error'), error.message);
     setEmail(trimmed);
     setStep('code');
   };
 
   const resetPassword = async () => {
-    if (code.trim().length < 6) return Alert.alert('Kod', 'E-postana gelen kodu gir.');
-    if (password.length < 8) return Alert.alert('Şifre', 'Yeni şifre en az 8 karakter olmalı.');
+    if (code.trim().length < 6) return Alert.alert(t('fp.code'), t('fp.enterCode'));
+    if (password.length < 8) return Alert.alert(t('auth.password'), t('auth.min8'));
     setLoading(true);
     try {
       const { error: verifyError } = await supabase.auth.verifyOtp({ email, token: code.trim(), type: 'recovery' });
-      if (verifyError) throw new Error('Kod hatalı ya da süresi dolmuş.');
+      if (verifyError) throw new Error(t('fp.badCode'));
       const { error: updateError } = await supabase.auth.updateUser({ password });
       if (updateError) throw updateError;
       // Doğrulama oturum açtığı için uygulama otomatik olarak ana ekrana geçer.
-      Alert.alert('Şifren güncellendi', 'Yeni şifrenle giriş yaptın.');
+      Alert.alert(t('fp.updated'), t('fp.signedIn'));
     } catch (e: any) {
-      Alert.alert('Hata', e?.message || 'Şifre güncellenemedi.');
+      Alert.alert(t('common.error'), e?.message || t('fp.failed'));
     } finally {
       setLoading(false);
     }
@@ -48,8 +49,8 @@ export default function ForgotPasswordScreen() {
     <ScrollView contentContainerStyle={styles.content} keyboardShouldPersistTaps="handled">
       {step === 'email' ? (
         <>
-          <Text style={styles.text}>Hesabına kayıtlı e-posta adresini gir, sana bir doğrulama kodu gönderelim.</Text>
-          <Field label="E-posta">
+          <Text style={styles.text}>{t('fp.intro')}</Text>
+          <Field label={t('auth.email')}>
             <Input
               autoCapitalize="none"
               keyboardType="email-address"
@@ -58,19 +59,19 @@ export default function ForgotPasswordScreen() {
               onChangeText={setEmail}
             />
           </Field>
-          <Button title="Kod gönder" onPress={sendCode} loading={loading} />
+          <Button title={t('fp.send')} onPress={sendCode} loading={loading} />
         </>
       ) : (
         <>
-          <Text style={styles.text}>{email} adresine gönderdiğimiz kodu ve yeni şifreni gir.</Text>
-          <Field label="Doğrulama kodu">
+          <Text style={styles.text}>{t('fp.enterBoth', { email })}</Text>
+          <Field label={t('fp.codeLabel')}>
             <Input keyboardType="number-pad" autoComplete="one-time-code" maxLength={10} value={code} onChangeText={setCode} />
           </Field>
-          <Field label="Yeni şifre">
+          <Field label={t('fp.newPassword')}>
             <Input secureTextEntry autoComplete="new-password" value={password} onChangeText={setPassword} />
           </Field>
-          <Button title="Şifreyi güncelle" onPress={resetPassword} loading={loading} />
-          <Button title="Kodu tekrar gönder" variant="ghost" onPress={sendCode} disabled={loading} />
+          <Button title={t('fp.update')} onPress={resetPassword} loading={loading} />
+          <Button title={t('fp.resend')} variant="ghost" onPress={sendCode} disabled={loading} />
         </>
       )}
     </ScrollView>

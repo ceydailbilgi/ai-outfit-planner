@@ -1,21 +1,22 @@
 import { supabase } from './supabase';
+import { t } from '../i18n';
 
 export const MANNEQUINS = [
-  { value: 'female', label: 'Kadın mankeni' },
-  { value: 'male', label: 'Erkek mankeni' },
+  { value: 'female', label: t('body.female') },
+  { value: 'male', label: t('body.male') },
 ] as const;
 
 export const BODY_TYPES = [
-  { value: 'slim', label: 'İnce' },
-  { value: 'average', label: 'Orta' },
-  { value: 'full', label: 'Dolgun' },
-  { value: 'broad', label: 'Geniş omuzlu' },
+  { value: 'slim', label: t('body.slim') },
+  { value: 'average', label: t('body.average') },
+  { value: 'full', label: t('body.full') },
+  { value: 'broad', label: t('body.broad') },
 ] as const;
 
 export const HEIGHT_CLASSES = [
-  { value: 'short', label: 'Kısa' },
-  { value: 'average', label: 'Orta' },
-  { value: 'tall', label: 'Uzun' },
+  { value: 'short', label: t('height.short') },
+  { value: 'average', label: t('height.average') },
+  { value: 'tall', label: t('height.tall') },
 ] as const;
 
 /** Mankende deneme için kullanıcının seçtiği hazır manken (boy/kilo rakamı tutulmaz). */
@@ -29,7 +30,11 @@ const labelOf = (list: readonly { value: string; label: string }[], value: strin
   list.find((x) => x.value === value)?.label ?? value;
 
 export function bodySummary(p: BodyProfile): string {
-  return `${labelOf(MANNEQUINS, p.mannequin)} · ${labelOf(BODY_TYPES, p.body_type)} yapı · ${labelOf(HEIGHT_CLASSES, p.height_class)} boy`;
+  return t('body.summary', {
+    m: labelOf(MANNEQUINS, p.mannequin),
+    b: labelOf(BODY_TYPES, p.body_type),
+    h: labelOf(HEIGHT_CLASSES, p.height_class),
+  });
 }
 
 export async function fetchBodyProfile(): Promise<BodyProfile | null> {
@@ -40,7 +45,7 @@ export async function fetchBodyProfile(): Promise<BodyProfile | null> {
 
 export async function saveBodyProfile(profile: BodyProfile): Promise<void> {
   const { data } = await supabase.auth.getUser();
-  if (!data.user) throw new Error('Oturum bulunamadı.');
+  if (!data.user) throw new Error(t('err.noSession'));
   const { error } = await supabase
     .from('profiles')
     .upsert({ user_id: data.user.id, ...profile, updated_at: new Date().toISOString() }, { onConflict: 'user_id' });

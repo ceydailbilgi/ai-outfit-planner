@@ -8,6 +8,7 @@ import { Button, Chip, Input } from '../src/components/ui';
 import { PRIVACY_POLICY_URL } from '../src/config';
 import { supabase } from '../src/lib/supabase';
 import { colors } from '../src/theme';
+import { t } from '../src/i18n';
 
 const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 
@@ -19,9 +20,9 @@ export default function LoginScreen() {
 
   const submit = async () => {
     const trimmed = email.trim().toLowerCase();
-    if (!EMAIL_RE.test(trimmed)) return Alert.alert('E-posta', 'Geçerli bir e-posta adresi gir.');
-    if (mode === 'signup' && password.length < 8) return Alert.alert('Şifre', 'Şifre en az 8 karakter olmalı.');
-    if (!password) return Alert.alert('Şifre', 'Şifreni gir.');
+    if (!EMAIL_RE.test(trimmed)) return Alert.alert(t('auth.email'), t('auth.invalidEmail'));
+    if (mode === 'signup' && password.length < 8) return Alert.alert(t('auth.password'), t('auth.min8'));
+    if (!password) return Alert.alert(t('auth.password'), t('auth.enterPassword'));
 
     setLoading(true);
     try {
@@ -29,15 +30,15 @@ export default function LoginScreen() {
         const { error } = await supabase.auth.signInWithPassword({ email: trimmed, password });
         if (error) {
           Alert.alert(
-            'Giriş yapılamadı',
-            error.message === 'Invalid login credentials' ? 'E-posta ya da şifre hatalı.' : error.message,
+            t('auth.signinFailed'),
+            error.message === 'Invalid login credentials' ? t('auth.badCredentials') : error.message,
           );
         }
       } else {
         const { data, error } = await supabase.auth.signUp({ email: trimmed, password });
-        if (error) Alert.alert('Kayıt yapılamadı', error.message);
+        if (error) Alert.alert(t('auth.signupFailed'), error.message);
         else if (!data.session) {
-          Alert.alert('Neredeyse tamam', 'E-postana gelen doğrulama bağlantısına tıkla, ardından giriş yap.');
+          Alert.alert(t('auth.almost'), t('auth.checkEmail'));
           setMode('signin');
         }
       }
@@ -54,15 +55,15 @@ export default function LoginScreen() {
             <Ionicons name="shirt" size={44} color="#fff" />
           </View>
           <Text style={styles.title}>AI Outfit Planner</Text>
-          <Text style={styles.subtitle}>Gardırobunu dijitalleştir, havaya göre kombin önerisi al.</Text>
+          <Text style={styles.subtitle}>{t('auth.tagline')}</Text>
 
           <View style={styles.tabs}>
-            <Chip label="Giriş yap" selected={mode === 'signin'} onPress={() => setMode('signin')} />
-            <Chip label="Hesap oluştur" selected={mode === 'signup'} onPress={() => setMode('signup')} />
+            <Chip label={t('auth.signin')} selected={mode === 'signin'} onPress={() => setMode('signin')} />
+            <Chip label={t('auth.signup')} selected={mode === 'signup'} onPress={() => setMode('signup')} />
           </View>
 
           <Input
-            placeholder="E-posta"
+            placeholder={t('auth.email')}
             autoCapitalize="none"
             autoComplete="email"
             keyboardType="email-address"
@@ -71,7 +72,7 @@ export default function LoginScreen() {
             onChangeText={setEmail}
           />
           <Input
-            placeholder={mode === 'signup' ? 'Şifre (en az 8 karakter)' : 'Şifre'}
+            placeholder={mode === 'signup' ? t('auth.passwordMin') : t('auth.password')}
             secureTextEntry
             autoCapitalize="none"
             autoComplete={mode === 'signup' ? 'new-password' : 'current-password'}
@@ -81,19 +82,19 @@ export default function LoginScreen() {
             onSubmitEditing={submit}
           />
 
-          <Button title={mode === 'signin' ? 'Giriş yap' : 'Hesap oluştur'} onPress={submit} loading={loading} />
+          <Button title={mode === 'signin' ? t('auth.signin') : t('auth.signup')} onPress={submit} loading={loading} />
 
           {mode === 'signin' ? (
             <Link href="/forgot-password" style={styles.link}>
-              Şifremi unuttum
+              {t('auth.forgot')}
             </Link>
           ) : (
             <Text style={styles.legal}>
-              Kişisel verilerinin nasıl işlendiğini{' '}
+              {t('auth.legal1')}{' '}
               <Text style={styles.linkInline} onPress={() => WebBrowser.openBrowserAsync(PRIVACY_POLICY_URL)}>
-                aydınlatma metninde
+                {t('auth.legal2')}
               </Text>{' '}
-              okuyabilirsin. Hesabını oluşturduktan sonra senden ayrıca onay istenecek.
+              {t('auth.legal3')}
             </Text>
           )}
         </ScrollView>

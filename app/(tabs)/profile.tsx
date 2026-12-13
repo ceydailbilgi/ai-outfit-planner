@@ -1,3 +1,4 @@
+import * as Application from 'expo-application';
 import Constants from 'expo-constants';
 import { router, useFocusEffect } from 'expo-router';
 import * as WebBrowser from 'expo-web-browser';
@@ -11,6 +12,7 @@ import { withdrawConsent } from '../../src/lib/consent';
 import { fetchTryOnStatus, SALES_ENABLED, type TryOnStatus } from '../../src/lib/purchases';
 import { functionErrorMessage, supabase } from '../../src/lib/supabase';
 import { colors } from '../../src/theme';
+import { lang, t, tn } from '../../src/i18n';
 
 export default function ProfileScreen() {
   const [email, setEmail] = useState<string>('');
@@ -36,20 +38,20 @@ export default function ProfileScreen() {
   );
 
   const signOut = () =>
-    Alert.alert('Çıkış yap', 'Hesabından çıkış yapılsın mı?', [
-      { text: 'Vazgeç', style: 'cancel' },
-      { text: 'Çıkış yap', onPress: () => supabase.auth.signOut() },
+    Alert.alert(t('profile.signOut'), t('profile.signOutQ'), [
+      { text: t('common.cancel'), style: 'cancel' },
+      { text: t('profile.signOut'), onPress: () => supabase.auth.signOut() },
     ]);
 
   const deleteAccount = async () => {
     setDeleting(true);
     try {
-      const { error } = await supabase.functions.invoke('delete-account', { body: {} });
-      if (error) throw new Error(await functionErrorMessage(error, 'Hesap silinemedi.'));
+      const { error } = await supabase.functions.invoke('delete-account', { body: { lang } });
+      if (error) throw new Error(await functionErrorMessage(error, t('profile.deleteFailed')));
       await supabase.auth.signOut({ scope: 'local' });
-      Alert.alert('Hesabın silindi', 'Tüm kıyafetlerin ve fotoğrafların kalıcı olarak silindi.');
+      Alert.alert(t('profile.deleted'), t('profile.deletedText'));
     } catch (e: any) {
-      Alert.alert('Hata', e?.message || 'Hesap silinemedi.');
+      Alert.alert(t('common.error'), e?.message || t('profile.deleteFailed'));
     } finally {
       setDeleting(false);
     }
@@ -57,19 +59,19 @@ export default function ProfileScreen() {
 
   const confirmWithdraw = () =>
     Alert.alert(
-      'Açık rızanı geri çek',
-      'Verilerinin yurt dışına aktarılmasına verdiğin açık rıza geri alınacak ve hesabından çıkış yapılacak. Uygulamayı tekrar kullanmak istediğinde yeniden onay vermen gerekir. Verilerinin silinmesini istiyorsan “Hesabımı sil” adımını kullan.',
+      t('profile.withdrawTitle'),
+      t('profile.withdrawText'),
       [
-        { text: 'Vazgeç', style: 'cancel' },
+        { text: t('common.cancel'), style: 'cancel' },
         {
-          text: 'Geri çek',
+          text: t('profile.withdraw'),
           style: 'destructive',
           onPress: async () => {
             try {
               await withdrawConsent();
               await supabase.auth.signOut();
             } catch (e: any) {
-              Alert.alert('Hata', e?.message || 'İşlem yapılamadı.');
+              Alert.alert(t('common.error'), e?.message || t('common.failed'));
             }
           },
         },
@@ -78,31 +80,31 @@ export default function ProfileScreen() {
 
   const confirmDelete = () =>
     Alert.alert(
-      'Hesabı kalıcı olarak sil',
-      'Hesabın, gardırobundaki tüm kıyafetler ve fotoğraflar kalıcı olarak silinecek. Bu işlem geri alınamaz.',
+      t('profile.deleteTitle'),
+      t('profile.deleteText'),
       [
-        { text: 'Vazgeç', style: 'cancel' },
-        { text: 'Hesabımı sil', style: 'destructive', onPress: deleteAccount },
+        { text: t('common.cancel'), style: 'cancel' },
+        { text: t('profile.deleteMine'), style: 'destructive', onPress: deleteAccount },
       ],
     );
 
   return (
     <SafeAreaView style={styles.safe} edges={['top']}>
       <ScrollView contentContainerStyle={styles.content}>
-        <Text style={styles.title}>Profil</Text>
+        <Text style={styles.title}>{t('tabs.profile')}</Text>
 
         <Card style={styles.card}>
-          <Text style={styles.label}>E-posta</Text>
+          <Text style={styles.label}>{t('auth.email')}</Text>
           <Text style={styles.value}>{email}</Text>
-          <Text style={[styles.label, { marginTop: 12 }]}>Gardırop</Text>
-          <Text style={styles.value}>{count === null ? '…' : `${count} parça`}</Text>
+          <Text style={[styles.label, { marginTop: 12 }]}>{t('tabs.closet')}</Text>
+          <Text style={styles.value}>{count === null ? '…' : tn('closet.count', 'closet.count_one', count)}</Text>
         </Card>
 
         <Card style={styles.card}>
-          <Text style={styles.label}>Mankenim (mankende deneme için)</Text>
-          <Text style={styles.value}>{body ? bodySummary(body) : 'Henüz seçilmedi'}</Text>
+          <Text style={styles.label}>{t('profile.mannequin')}</Text>
+          <Text style={styles.value}>{body ? bodySummary(body) : t('profile.notChosen')}</Text>
           <Button
-            title={body ? 'Değiştir' : 'Mankenimi seç'}
+            title={body ? t('common.change') : t('tryon.pickMannequin')}
             variant="ghost"
             onPress={() => router.push('/body')}
             style={{ alignSelf: 'flex-start', paddingHorizontal: 0, minHeight: 36 }}
@@ -110,16 +112,17 @@ export default function ProfileScreen() {
         </Card>
 
         <Card style={styles.card}>
-          <Text style={styles.label}>Mankende deneme hakların</Text>
+          <Text style={styles.label}>{t('profile.tryons')}</Text>
           <Text style={styles.value}>
             {tryon
-              ? `Bu ay ${tryon.freeLeft}/${tryon.monthlyFree} ücretsiz${tryon.credits > 0 ? ` · ${tryon.credits} paket hakkı` : ''}`
+              ? t('profile.tryonStatus', { left: tryon.freeLeft, total: tryon.monthlyFree }) +
+                (tryon.credits > 0 ? ' · ' + t('profile.packCredits', { n: tryon.credits }) : '')
               : '…'}
           </Text>
-          <Text style={styles.hint}>{"Ücretsiz hakların her ayın 1'inde yenilenir."}</Text>
+          <Text style={styles.hint}>{t('profile.renews')}</Text>
           {SALES_ENABLED && (
             <Button
-              title="Deneme paketi al"
+              title={t('credits.buy')}
               variant="ghost"
               onPress={() => router.push('/credits')}
               style={{ alignSelf: 'flex-start', paddingHorizontal: 0, minHeight: 36 }}
@@ -128,22 +131,24 @@ export default function ProfileScreen() {
         </Card>
 
         <Button
-          title="Gizlilik ve aydınlatma metni"
+          title={t('profile.privacy')}
           variant="secondary"
           onPress={() => WebBrowser.openBrowserAsync(PRIVACY_POLICY_URL)}
         />
-        <Button title="Açık rızamı geri çek" variant="ghost" onPress={confirmWithdraw} disabled={deleting} />
-        <Button title="Çıkış yap" variant="secondary" onPress={signOut} disabled={deleting} />
+        <Button title={t('profile.withdrawMine')} variant="ghost" onPress={confirmWithdraw} disabled={deleting} />
+        <Button title={t('profile.signOut')} variant="secondary" onPress={signOut} disabled={deleting} />
 
         <View style={styles.danger}>
-          <Text style={styles.dangerTitle}>Tehlikeli bölge</Text>
+          <Text style={styles.dangerTitle}>{t('profile.danger')}</Text>
           <Text style={styles.dangerText}>
-            Hesabını silersen tüm kıyafetlerin, fotoğrafların ve hesap bilgilerin sunucularımızdan kalıcı olarak silinir.
+            {t('profile.dangerText')}
           </Text>
-          <Button title="Hesabımı sil" variant="danger" onPress={confirmDelete} loading={deleting} />
+          <Button title={t('profile.deleteMine')} variant="danger" onPress={confirmDelete} loading={deleting} />
         </View>
 
-        <Text style={styles.version}>Sürüm {Constants.expoConfig?.version ?? '-'}</Text>
+        <Text style={styles.version}>
+          {t('profile.version')} {Application.nativeApplicationVersion ?? Constants.expoConfig?.version ?? '-'} ({Application.nativeBuildVersion ?? '-'})
+        </Text>
       </ScrollView>
     </SafeAreaView>
   );

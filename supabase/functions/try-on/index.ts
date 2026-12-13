@@ -9,6 +9,7 @@
 // Aylık ücretsiz hak bitince satın alınan paket hakları (tryon_credits) kullanılır.
 
 import { adminClient, corsHeaders, json, requireUser } from '../_shared/supabase.ts';
+import { langOf, msg } from '../_shared/i18n.ts';
 
 const BUCKET = 'closet-images';
 const PROMPT_VERSION = 'v2';
@@ -71,18 +72,19 @@ Deno.serve(async (req) => {
   if (req.method === 'OPTIONS') return new Response('ok', { headers: corsHeaders });
   if (req.method !== 'POST') return json({ error: 'Method not allowed' }, 405);
 
-  const admin = adminClient();
-  const user = await requireUser(req, admin);
-  if (!user) return json({ error: 'Oturum gerekli.' }, 401);
-
-  let body: { itemIds?: unknown };
+  let body: { itemIds?: unknown; lang?: unknown };
   try {
     body = await req.json();
   } catch {
-    return json({ error: 'Geçersiz istek.' }, 400);
+    return json({ error: msg('tr', 'badRequest') }, 400);
   }
+  const lang = langOf(body.lang);
+
+  const admin = adminClient();
+  const user = await requireUser(req, admin);
+  if (!user) return json({ error: msg(lang, 'sessionRequired') }, 401);
   const ids = [...new Set(Array.isArray(body.itemIds) ? body.itemIds.map(String) : [])].slice(0, MAX_ITEMS);
-  if (ids.length === 0) return json({ error: 'Denenecek kıyafet seçilmedi.' }, 400);
+  if (ids.length === 0) return json({ error: msg(lang, 'tryonNoItems') }, 400);
 
   // Vücut bilgileri
   const { data: profile } = await admin
@@ -91,7 +93,7 @@ Deno.serve(async (req) => {
     .eq('user_id', user.id)
     .maybeSingle<Profile>();
   if (!profile) {
-    return json({ error: 'Önce Profil sekmesinden mankenini seç.', code: 'NO_PROFILE' }, 400);
+    return json({ error: msg(lang, 'tryonNoProfile'), code: 'NO_PROFILE' }, 400);
   }
 
   // Kıyafetler (yalnızca kullanıcının kendi kıyafetleri)
@@ -102,12 +104,12 @@ Deno.serve(async (req) => {
     .in('id', ids);
   if (itemsError) {
     console.error('items error', itemsError);
-    return json({ error: 'Kıyafetler okunamadı.' }, 500);
+    return json({ error: msg(lang, 'tryonItemsReadFailed') }, 500);
   }
   // Yalnızca kullanıcının kendi klasöründeki fotoğraflar kullanılır.
   const ownPrefix = `${user.id}/`;
   const items = ((rows ?? []) as Item[]).filter((i) => i.image_path?.startsWith(ownPrefix));
-  if (items.length === 0) return json({ error: 'Kıyafet fotoğrafları bulunamadı.' }, 400);
+  if (items.length === 0) return json({ error: msg(lang, 'tryonNoPhotos') }, 400);
 
   const cacheKey = await sha256(
     [PROMPT_VERSION, profile.mannequin, profile.body_type, profile.height_class, ...items.map((i) => i.id).sort()].join('|'),
@@ -139,12 +141,12 @@ Deno.serve(async (req) => {
     .single<{ source: 'free' | 'pack' | 'none'; free_left: number; credits_left: number }>();
   if (usageError || !consumed) {
     console.error('usage error', usageError);
-    return json({ error: 'Deneme hakkı kontrol edilemedi.' }, 500);
+    return json({ error: msg(lang, 'tryonQuotaCheckFailed') }, 500);
   }
   if (consumed.source === 'none') {
     return json(
       {
-        error: `Bu ayki ${monthlyFree} ücretsiz deneme hakkın bitti. Hakların her ayın 1'inde yenilenir. Daha önce denediğin kombinleri açmaya devam edebilirsin.`,
+        error: msg(lang, 'tryonLimit', { n: monthlyFree }),
         code: 'LIMIT',
       },
       429,
@@ -172,7 +174,7 @@ Deno.serve(async (req) => {
   }
   if (parts.length === 0) {
     await refund();
-    return json({ error: 'Kıyafet fotoğrafları okunamadı.' }, 500);
+    return json({ error: msg(lang, 'tryonPhotosReadFailed') }, 500);
   }
 
   const gender = profile.mannequin === 'male' ? 'male' : 'female';
@@ -188,7 +190,7 @@ Plain light background, soft studio lighting, the whole mannequin visible from h
   const apiKey = (Deno.env.get('GEMINI_TRYON_API_KEY') ?? Deno.env.get('GEMINI_API_KEY') ?? '').trim();
   if (!apiKey) {
     await refund();
-    return json({ error: 'Mankende deneme şu an kullanılamıyor.' }, 500);
+    return json({ error: msg(lang, 'tryonUnavailable') }, 500);
   }
   const model = Deno.env.get('GEMINI_TRYON_MODEL') ?? 'gemini-3.1-flash-lite-image';
 
@@ -205,9 +207,7 @@ Plain light background, soft studio lighting, the whole mannequin visible from h
     console.error(`Gemini try-on error ${response.status}: ${(await response.text()).slice(0, 500)}`);
     await refund();
     const message =
-      response.status === 429
-        ? 'Manken şu an çok yoğun, birazdan tekrar dene.'
-        : 'Mankende deneme şu an kullanılamıyor.';
+      response.status === 429 ? msg(lang, 'tryonBusy') : msg(lang, 'tryonUnavailable');
     return json({ error: message }, 502);
   }
 
@@ -218,7 +218,7 @@ Plain light background, soft studio lighting, the whole mannequin visible from h
   if (!imagePart) {
     console.error('no image in response', JSON.stringify(result).slice(0, 500));
     await refund();
-    return json({ error: 'Görsel üretilemedi, farklı bir kombinle tekrar dene.' }, 502);
+    return json({ error: msg(lang, 'tryonNoImage') }, 502);
   }
 
   const bytes = Uint8Array.from(atob(imagePart.inlineData.data), (c) => c.charCodeAt(0));
@@ -228,7 +228,7 @@ Plain light background, soft studio lighting, the whole mannequin visible from h
   if (uploadError) {
     console.error('upload error', uploadError);
     await refund();
-    return json({ error: 'Görsel kaydedilemedi.' }, 500);
+    return json({ error: msg(lang, 'tryonSaveFailed') }, 500);
   }
   await admin.from('tryon_results').upsert({ user_id: user.id, cache_key: cacheKey, image_path: path }, { onConflict: 'user_id,cache_key' });
 

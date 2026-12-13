@@ -110,5 +110,8 @@ test('isLayer: dış giyim ve hırka/ceket gibi üstler katmandır', () => {
   assert.ok(isLayer({ category: 'top', sub_category: 'Kot ceket' }));
   assert.ok(isLayer({ category: 'top', sub_category: 'HIRKA' }));
   assert.ok(!isLayer({ category: 'top', sub_category: 'tişört' }));
+  assert.ok(isLayer({ category: 'top', sub_category: 'Denim JACKET' }));
+  assert.ok(isLayer({ category: 'top', sub_category: 'WINDBREAKER' }));
+  assert.ok(!isLayer({ category: 'top', sub_category: 'T-shirt' }));
   assert.ok(!isLayer({ category: 'bottom', sub_category: 'ceket' }));
 });

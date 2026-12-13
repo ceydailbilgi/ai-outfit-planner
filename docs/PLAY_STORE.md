@@ -121,3 +121,32 @@ Gemini'ye kombin önerisi için kıyafetlerin yazılı bilgileri gider. Kullanı
 > 🔒 Gizlilik: Fotoğrafların yalnızca sana açık, özel bir depoda tutulur. Reklam ve izleme yok. Hesabını ve tüm verilerini istediğin an uygulamadan silebilirsin.
 
 **Kategori:** Yaşam Tarzı · **Etiketler:** moda, gardırop, kombin, hava durumu
+
+## English store listing (en-US)
+
+Play Console → **Grow users → Store presence → Main store listing → Manage translations → Add your own translations → English (United States) – en-US**.
+
+**App name:**
+> AI Outfit Planner
+
+**Short description (max 80 characters):**
+> Digitize your closet and get weather-ready outfits from an AI stylist.
+
+**Full description:**
+> Your closet, in your pocket — with AI Outfit Planner!
+>
+> 👕 Digital closet: Snap a photo of your clothes or pick one from your gallery, then tag the category, color, season and warmth in a few taps.
+>
+> ✨ AI stylist: Picks a color-coordinated outfit from your own closet for today’s weather and where you’re going (casual, school, work, party, sport, date) — and tells you why. Not feeling it? Get another outfit with one tap.
+>
+> 👗 Try it on a mannequin: Choose the mannequin closest to you and see the suggested outfit on it.
+>
+> 🔁 Something new every day: Remembers what you wore and brings other pieces forward in the following days.
+>
+> ☔ Rain alert: Reminds you to grab an umbrella when rain is likely.
+>
+> 🌡️ Your units: Celsius or Fahrenheit, based on your phone’s settings.
+>
+> 🔒 Privacy: Your photos are kept in private storage only you can access. No ads, no tracking. Delete your account and all your data anytime from the app.
+
+**Privacy policy URL (English):** https://ceydailbilgi.github.io/ai-outfit-planner/privacy-policy-en.html
