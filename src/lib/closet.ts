@@ -129,7 +129,9 @@ export async function deleteItem(item: Pick<ClosetItem, 'id' | 'image_path'>): P
 /** Seçilen parçaları bugün giyildi olarak işaretler (öneri çeşitliliği için). */
 export async function markWorn(ids: string[]): Promise<void> {
   if (ids.length === 0) return;
-  const today = new Date().toISOString().slice(0, 10);
+  // Yerel tarih (toISOString UTC verir; Türkiye'de gece 00:00-03:00 arası önceki güne düşerdi).
+  const d = new Date();
+  const today = `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
   const { error } = await supabase.from('closet_items').update({ last_worn_at: today }).in('id', ids);
   if (error) throw error;
 }

@@ -1,5 +1,6 @@
 import { supabase } from './supabase';
 import { lang, t } from '../i18n';
+import { requireConsentAgain } from './consentEvents';
 
 export type TryOnResult = {
   imageUrl: string;
@@ -31,6 +32,7 @@ export async function requestTryOn(itemIds: string[]): Promise<TryOnResult> {
         const body = await context.json();
         message = body?.error ?? body?.message ?? message;
         code = body?.code;
+        if (code === 'CONSENT_REQUIRED') requireConsentAgain();
       } catch {
         // gövde JSON değil
       }

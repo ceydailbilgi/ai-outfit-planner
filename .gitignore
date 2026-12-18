@@ -48,3 +48,6 @@ supabase/.temp/
 
 # Mankende deneme test çıktıları
 tools/tryon-out/
+# Kisisel dosyalar (CV vb.) ve yerel arac ayarlari
+Claude outputs/
+.claude/

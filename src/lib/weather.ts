@@ -1,4 +1,5 @@
 import { supabase } from './supabase';
+import { requireConsentAgain } from './consentEvents';
 import { t } from '../i18n';
 
 export type Weather = {
@@ -28,14 +29,42 @@ function describeWeather(code: number): string {
   return t('wx.unknown');
 }
 
-/** Hava durumu kendi sunucumuz üzerinden alınır (kullanıcının IP adresi Open-Meteo'ya gitmez). */
-export async function fetchWeather(latitude: number, longitude: number): Promise<Weather> {
+/** Önümüzdeki günlerin özeti (sabah bildirimi metni için). Tarih yerel 'YYYY-MM-DD'. */
+export type DayForecast = { date: string; min: number; max: number; rain: number };
+
+/** Son alınan hava durumundaki günlük tahmin (Open-Meteo varsayılanı 7 gün). */
+let lastForecast: DayForecast[] = [];
+export function getForecast(): DayForecast[] {
+  return lastForecast;
+}
+
+// Sekmeye her dönüldüğünde sunucuya tekrar sorulmasın: aynı yer için 30 dakika saklanır.
+const CACHE_MS = 30 * 60 * 1000;
+let cache: { key: string; at: number; weather: Weather } | null = null;
+
+/**
+ * Hava durumu kendi sunucumuz üzerinden alınır (kullanıcının IP adresi Open-Meteo'ya gitmez).
+ * force: true ise önbellek atlanır (aşağı çekip yenileme).
+ */
+export async function fetchWeather(latitude: number, longitude: number, force = false): Promise<Weather> {
+  const key = `${latitude.toFixed(2)},${longitude.toFixed(2)}`;
+  if (!force && cache && cache.key === key && Date.now() - cache.at < CACHE_MS) return cache.weather;
+
   const { data, error } = await supabase.functions.invoke<any>('weather', { body: { latitude, longitude } });
   if (error || !data?.current) {
+    const context = (error as { context?: Response } | null)?.context;
+    if (context && typeof context.json === 'function') {
+      try {
+        const body = await context.json();
+        if (body?.code === 'CONSENT_REQUIRED') requireConsentAgain();
+      } catch {
+        // gövde JSON değil
+      }
+    }
     throw new Error(t('wx.failed'));
   }
 
-  return {
+  const weather: Weather = {
     temperature: data.current.temperature_2m,
     feelsLike: data.current.apparent_temperature,
     tempMax: data.daily.temperature_2m_max[0],
@@ -45,4 +74,17 @@ export async function fetchWeather(latitude: number, longitude: number): Promise
     weatherCode: data.current.weather_code,
     description: describeWeather(data.current.weather_code),
   };
-}
+  const d = data.daily;
+  if (Array.isArray(d?.time)) {
+    lastForecast = d.time
+      .map((date: string, i: number) => ({
+        date,
+        min: d.temperature_2m_min?.[i],
+        max: d.temperature_2m_max?.[i],
+        rain: d.precipitation_probability_max?.[i] ?? 0,
+      }))
+      .filter((f: DayForecast) => Number.isFinite(f.min) && Number.isFinite(f.max));
+  }
+  cache = { key, at: Date.now(), weather };
+  return weather;
+}

@@ -5,10 +5,20 @@ import * as WebBrowser from 'expo-web-browser';
 import { useCallback, useState } from 'react';
 import { Alert, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
-import { Button, Card } from '../../src/components/ui';
+import { Button, Card, Chip } from '../../src/components/ui';
 import { PRIVACY_POLICY_URL } from '../../src/config';
 import { bodySummary, fetchBodyProfile, type BodyProfile } from '../../src/lib/body';
 import { withdrawConsent } from '../../src/lib/consent';
+import {
+  DEFAULT_MORNING,
+  disableMorning,
+  enableMorning,
+  getMorning,
+  MORNING_TIMES,
+  timeLabel,
+  type MorningSettings,
+} from '../../src/lib/morning';
+import { getForecast } from '../../src/lib/weather';
 import { fetchTryOnStatus, SALES_ENABLED, type TryOnStatus } from '../../src/lib/purchases';
 import { functionErrorMessage, supabase } from '../../src/lib/supabase';
 import { colors } from '../../src/theme';
@@ -20,6 +30,8 @@ export default function ProfileScreen() {
   const [deleting, setDeleting] = useState(false);
   const [body, setBody] = useState<BodyProfile | null>(null);
   const [tryon, setTryon] = useState<TryOnStatus | null>(null);
+  const [morning, setMorning] = useState<MorningSettings>(DEFAULT_MORNING);
+  const [morningBusy, setMorningBusy] = useState(false);
 
   useFocusEffect(
     useCallback(() => {
@@ -31,11 +43,28 @@ export default function ProfileScreen() {
       fetchBodyProfile()
         .then(setBody)
         .catch(() => setBody(null));
+      getMorning().then(setMorning);
       fetchTryOnStatus()
         .then(setTryon)
         .catch(() => setTryon(null));
     }, []),
   );
+
+  const setMorningTime = async (hour: number, minute: number, enabled = true) => {
+    setMorningBusy(true);
+    try {
+      if (!enabled) {
+        await disableMorning();
+      } else if (!(await enableMorning(hour, minute, getForecast()))) {
+        Alert.alert(t('morning.deniedTitle'), t('morning.deniedText'));
+      }
+      setMorning(await getMorning());
+    } catch (e: any) {
+      Alert.alert(t('common.error'), e?.message || t('common.failed'));
+    } finally {
+      setMorningBusy(false);
+    }
+  };
 
   const signOut = () =>
     Alert.alert(t('profile.signOut'), t('profile.signOutQ'), [
@@ -130,6 +159,32 @@ export default function ProfileScreen() {
           )}
         </Card>
 
+        <Card style={styles.card}>
+          <Text style={styles.label}>{t('morning.setting')}</Text>
+          <Text style={styles.value}>
+            {morning.enabled ? t('morning.everyDay', { time: timeLabel(morning.hour, morning.minute) }) : t('morning.off')}
+          </Text>
+          <View style={styles.times}>
+            {MORNING_TIMES.map(({ hour, minute }) => (
+              <Chip
+                key={timeLabel(hour, minute)}
+                label={timeLabel(hour, minute)}
+                selected={morning.enabled && morning.hour === hour && morning.minute === minute}
+                onPress={() => !morningBusy && setMorningTime(hour, minute)}
+              />
+            ))}
+          </View>
+          {morning.enabled && (
+            <Button
+              title={t('morning.turnOff')}
+              variant="ghost"
+              onPress={() => setMorningTime(morning.hour, morning.minute, false)}
+              disabled={morningBusy}
+              style={{ alignSelf: 'flex-start', paddingHorizontal: 0, minHeight: 36 }}
+            />
+          )}
+        </Card>
+
         <Button
           title={t('profile.privacy')}
           variant="secondary"
@@ -162,6 +217,7 @@ const styles = StyleSheet.create({
   label: { fontSize: 13, color: colors.muted },
   value: { fontSize: 16, color: colors.text, fontWeight: '600' },
   hint: { fontSize: 13, color: colors.muted, marginTop: 4 },
+  times: { flexDirection: 'row', flexWrap: 'wrap', gap: 8, marginTop: 10 },
   danger: {
     marginTop: 16,
     gap: 10,

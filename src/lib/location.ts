@@ -62,7 +62,14 @@ function defaultPlace(): Place {
   return (regionCode && DEFAULTS[regionCode.toUpperCase()]) || FALLBACK;
 }
 
-export async function getCoords(): Promise<Coords> {
+// Sekmeye her dönüldüğünde GPS'e tekrar sorulmasın: gerçek konum 30 dakika saklanır.
+const CACHE_MS = 30 * 60 * 1000;
+let cached: { at: number; coords: Coords } | null = null;
+
+/** force: true ise önbellek atlanır (aşağı çekip yenileme). */
+export async function getCoords(force = false): Promise<Coords> {
+  if (!force && cached && Date.now() - cached.at < CACHE_MS) return cached.coords;
+
   const fallback = (): Coords => {
     const place = defaultPlace();
     return { latitude: place.latitude, longitude: place.longitude, isDefault: true, city: place.city };
@@ -75,11 +82,13 @@ export async function getCoords(): Promise<Coords> {
       accuracy: Location.Accuracy.Balanced,
     });
 
-    return {
+    const coords: Coords = {
       latitude: position.coords.latitude,
       longitude: position.coords.longitude,
       isDefault: false,
     };
+    cached = { at: Date.now(), coords }; // varsayılan konum saklanmaz: izin sonradan verilebilir
+    return coords;
   } catch {
     return fallback();
   }

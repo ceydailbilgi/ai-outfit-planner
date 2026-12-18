@@ -8,6 +8,7 @@ import { generateJson, geminiUserMessage } from '../_shared/gemini.ts';
 import { isLayer } from '../_shared/layers.ts';
 import { adminClient, corsHeaders, json, requireUser } from '../_shared/supabase.ts';
 import { langOf, msg } from '../_shared/i18n.ts';
+import { hasConsent } from '../_shared/consent.ts';
 
 const OCCASIONS: Record<string, string> = {
   gunluk: 'günlük / gündelik',
@@ -95,6 +96,10 @@ Deno.serve(async (req) => {
   const admin = adminClient();
   const user = await requireUser(req, admin);
   if (!user) return json({ error: msg(lang, 'sessionRequired') }, 401);
+  // Kıyafet bilgileri Gemini'ye (ABD) gider: açık rıza yoksa gönderme.
+  if (!(await hasConsent(admin, user.id))) {
+    return json({ error: msg(lang, 'consentRequired'), code: 'CONSENT_REQUIRED' }, 403);
+  }
 
   const occasionKey = body.occasion && OCCASIONS[body.occasion] ? body.occasion : 'gunluk';
   const w = body.weather ?? {};
@@ -120,8 +125,12 @@ Deno.serve(async (req) => {
 
   const limit = Number(Deno.env.get('AI_DAILY_LIMIT') ?? '30');
   const { data: used, error: usageError } = await admin.rpc('increment_ai_usage', { p_user: user.id });
-  if (usageError) console.error('usage error', usageError);
-  else if (typeof used === 'number' && used > limit) {
+  // Sayaç okunamazsa sınırsız devam etme (maliyet koruması): isteği reddet.
+  if (usageError || typeof used !== 'number') {
+    console.error('usage error', usageError);
+    return json({ error: msg(lang, 'stylistUnavailable') }, 503);
+  }
+  if (used > limit) {
     return json({ error: msg(lang, 'stylistDailyLimit', { n: limit }) }, 429);
   }
 
@@ -157,6 +166,7 @@ Kurallar:
 - YALNIZCA listedeki anahtarları (p1, p2...) kullan, yeni parça uydurma.
 - Ya bir "üst" + bir "alt", ya da tek bir "elbise/tulum" seç.
 - Hissedilen sıcaklık 15°C altındaysa ya da yağış ihtimali %50 ve üstündeyse uygun bir "dış giyim" ekle.
+- Sıcaklığı katmanlı düşün: kombinin toplam sıcak tutması önemlidir. Sıcak tutma derecesi yüksek (4-5) bir dış katman seçtiysen altındaki "üst" hafif olabilir; soğuk havada da montun/kabanın altına tişört, bluz ya da gömlek önerebilirsin. Her seferinde kazak seçme, gardıroptaki hafif üstleri de dönüşümlü kullan. Dış katman ince ise (1-3) altına sıcak bir üst seç.
 - En fazla BİR dış katman seç. "dış katman" olarak işaretli parçalar (dış giyim, hırka, ceket, yelek…) üst üste giyilmez; örneğin hırka ile kabanı birlikte seçme. Dış katman eklediysen "üst" olarak tişört, gömlek, kazak gibi temel bir parça seç.
 - Listede ayakkabı varsa bir ayakkabı ekle. İstersen en fazla bir aksesuar ekle.
 - Her kategoriden en fazla bir parça seç.

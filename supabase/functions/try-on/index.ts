@@ -10,6 +10,7 @@
 
 import { adminClient, corsHeaders, json, requireUser } from '../_shared/supabase.ts';
 import { langOf, msg } from '../_shared/i18n.ts';
+import { hasConsent } from '../_shared/consent.ts';
 
 const BUCKET = 'closet-images';
 const PROMPT_VERSION = 'v2';
@@ -83,6 +84,14 @@ Deno.serve(async (req) => {
   const admin = adminClient();
   const user = await requireUser(req, admin);
   if (!user) return json({ error: msg(lang, 'sessionRequired') }, 401);
+  // Fotoğraflar Gemini'ye (ABD) gider: açık rıza yoksa gönderme.
+  if (!(await hasConsent(admin, user.id))) {
+    return json({ error: msg(lang, 'consentRequired'), code: 'CONSENT_REQUIRED' }, 403);
+  }
+  // Ücretsiz haklar yalnızca e-postası doğrulanmış hesaplara (sahte hesaplarla çoğaltmayı zorlaştırır).
+  if (!user.email_confirmed_at) {
+    return json({ error: msg(lang, 'emailUnverified'), code: 'EMAIL_UNVERIFIED' }, 403);
+  }
   const ids = [...new Set(Array.isArray(body.itemIds) ? body.itemIds.map(String) : [])].slice(0, MAX_ITEMS);
   if (ids.length === 0) return json({ error: msg(lang, 'tryonNoItems') }, 400);
 
@@ -130,6 +139,24 @@ Deno.serve(async (req) => {
   if (cached?.image_path) {
     const url = await signed(cached.image_path);
     if (url) return json({ imageUrl: url, cached: true });
+  }
+
+  // Maliyet tavanı: tüm kullanıcılar için bugün (UTC) üretilen yeni görsel sayısı.
+  // Çok hesap açılarak ücretsiz hakların çoğaltılmasına karşı son güvence.
+  // Değiştirmek için secret: TRYON_GLOBAL_DAILY_LIMIT (varsayılan 300).
+  const globalLimit = Number(Deno.env.get('TRYON_GLOBAL_DAILY_LIMIT') ?? '300');
+  const todayUtc = new Date().toISOString().slice(0, 10) + 'T00:00:00Z';
+  const { count: todayCount, error: countError } = await admin
+    .from('tryon_results')
+    .select('id', { count: 'exact', head: true })
+    .gte('created_at', todayUtc);
+  if (countError || typeof todayCount !== 'number') {
+    console.error('global count error', countError);
+    return json({ error: msg(lang, 'tryonUnavailable') }, 503);
+  }
+  if (todayCount >= globalLimit) {
+    console.error(`global try-on limit reached: ${todayCount}/${globalLimit}`);
+    return json({ error: msg(lang, 'tryonBusy') }, 429);
   }
 
   // Hak kontrolü (yalnızca yeni üretimler sayılır): önce aylık ücretsiz, sonra paket

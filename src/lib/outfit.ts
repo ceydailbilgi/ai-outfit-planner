@@ -70,9 +70,16 @@ function daysSince(date: string | null, today: Date): number {
   return Math.max(0, Math.floor(diff / 86_400_000));
 }
 
-/** Düşük puan = daha uygun. */
-function score(item: OutfitItem, target: number, season: string, today: Date, random: () => number): number {
-  const warmthPenalty = Math.abs(item.warmth_rating - target) * 3;
+/** Düşük puan = daha uygun. warmthWeight: sıcaklık uyumunun ağırlığı (katman altında daha esnek). */
+function score(
+  item: OutfitItem,
+  target: number,
+  season: string,
+  today: Date,
+  random: () => number,
+  warmthWeight = 3,
+): number {
+  const warmthPenalty = Math.abs(item.warmth_rating - target) * warmthWeight;
   const seasonPenalty = item.seasons.length === 0 || item.seasons.includes(season) ? 0 : 1.5;
   const recentPenalty = Math.max(0, 7 - daysSince(item.last_worn_at, today)) * 0.4; // son 7 gün
   return warmthPenalty + seasonPenalty + recentPenalty + random() * 2;
@@ -86,6 +93,7 @@ function pick<T extends OutfitItem>(
   today: Date,
   random: () => number,
   maxDistance: number,
+  warmthWeight = 3,
 ): T | null {
   const matches = typeof match === 'function' ? match : (item: T) => item.category === match;
   const candidates = items.filter(
@@ -93,7 +101,7 @@ function pick<T extends OutfitItem>(
   );
   if (candidates.length === 0) return null;
   return candidates
-    .map((item) => ({ item, s: score(item, target, season, today, random) }))
+    .map((item) => ({ item, s: score(item, target, season, today, random, warmthWeight) }))
     .sort((a, b) => a.s - b.s)[0]!.item;
 }
 
@@ -114,8 +122,20 @@ export function buildOutfit<T extends OutfitItem>(
   const choose = (match: Match) =>
     pick(items, match, target, season, today, random, 1) ?? pick(items, match, target, season, today, random, 4);
 
+  // Dış katman gerekiyor mu? Kombinde en fazla bir tane (ör. hırka ya da kaban, ikisi birden değil).
+  const needsOuterwear = target >= 4 || (target === 3 && random() < 0.5) || weather.precipitationProbability >= 50;
+  // Katman önce seçilir: sıcak bir mont/kaban varsa altındaki üst hafif olabilir (tişört + mont).
+  const layerChoice = needsOuterwear ? choose((i) => isLayer(i)) : null;
+  // Sıcaklık katmanlı düşünülür: dış katman havaya yetiyorsa (en fazla 1 eksik) üst serbest kalır.
+  const covered = !!layerChoice && target >= 3 && layerChoice.warmth_rating >= target - 1;
+
   // Üst: önce tişört/kazak gibi temel parçalar; hiç yoksa hırka/ceket de olur.
-  const top = choose((i) => i.category === 'top' && !isLayer(i)) ?? choose('top');
+  // Katman sıcak tutuyorsa üst için hedef 2 derece düşer ve sıcaklık uyumu daha az önemsenir;
+  // böylece kışın da tişört/bluz, montun altında önerilebilir.
+  const baseTop = (i: T) => i.category === 'top' && !isLayer(i) && i.id !== layerChoice?.id;
+  const top = covered
+    ? pick(items, baseTop, Math.max(1, target - 2), season, today, random, 4, 1)
+    : (choose(baseTop) ?? choose((i) => i.category === 'top' && i.id !== layerChoice?.id));
   const bottom = choose('bottom');
   const dress = pick(items, 'dress', target, season, today, random, 1);
 
@@ -130,12 +150,10 @@ export function buildOutfit<T extends OutfitItem>(
     else missing.push('bottom');
   }
 
-  // Dış katman: kombinde en fazla bir tane (ör. hırka ya da kaban, ikisi birden değil).
+  // Üst zaten bir katmansa (ör. yalnızca hırka varsa) ayrıca dış katman eklenmez.
   const alreadyLayered = base ? isLayer(base) : false;
-  const needsOuterwear = target >= 4 || (target === 3 && random() < 0.5) || weather.precipitationProbability >= 50;
   if (needsOuterwear && !alreadyLayered) {
-    const layer = choose((i) => isLayer(i) && i.id !== base?.id);
-    if (layer) pieces.push({ slot: 'outerwear', item: layer });
+    if (layerChoice) pieces.push({ slot: 'outerwear', item: layerChoice });
     else if (target >= 4) missing.push('outerwear');
   }
 

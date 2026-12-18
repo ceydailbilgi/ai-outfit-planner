@@ -102,51 +102,88 @@ Gemini'ye kombin önerisi için kıyafetlerin yazılı bilgileri gider. Kullanı
 
 ## 6. Mağaza metinleri
 
+Güncelleme: 15 Aralık 2026 (favori kombinler, akıllı katmanlar, İngilizce).
+
+**Uygulama adı (en fazla 30 karakter, isteğe bağlı değişiklik):**
+> AI Outfit Planner – Kombin
+
 **Kısa açıklama (en fazla 80 karakter):**
-> Gardırobunu dijitalleştir, yapay zekâ stilistten havaya uygun kombin al.
+> Ne giysem derdine son: havaya ve gardırobuna göre yapay zekâ kombin önerisi.
 
 **Tam açıklama:**
-> AI Outfit Planner ile gardırobun cebinde!
+> Bugün ne giysem? AI Outfit Planner, kendi gardırobundaki kıyafetlerden hava durumuna ve gideceğin yere uygun kombin önerir.
 >
-> 👕 Dijital gardırop: Kıyafetlerinin fotoğrafını çek ya da galeriden seç; kategorisini, rengini, mevsimini ve ne kadar sıcak tuttuğunu birkaç dokunuşla işaretle.
+> 👕 Dijital gardırop
+> Kıyafetlerinin fotoğrafını çek ya da galeriden seç; kategorisini, rengini, mevsimini ve ne kadar sıcak tuttuğunu birkaç dokunuşla işaretle. Dolabın her an cebinde.
 >
-> ✨ Yapay zekâ stilist: Bulunduğun yerin hava durumuna ve gideceğin yere (günlük, okul, iş, davet, spor, buluşma) göre gardırobundan renkleri uyumlu bir kombin seçer ve neden bu kombini önerdiğini anlatır. Beğenmezsen tek dokunuşla başka bir kombin gör.
+> ✨ Yapay zekâ stilist
+> Bulunduğun yerin hava durumuna ve gideceğin yere (günlük, okul, iş, davet, spor, buluşma) göre gardırobundan renkleri uyumlu bir kombin seçer ve neden bu kombini önerdiğini anlatır. Beğenmezsen tek dokunuşla başka bir kombin gör.
 >
-> 👗 Mankende dene: Sana en yakın mankeni seç; önerilen kombini onun üzerinde gör.
+> 🧥 Akıllı katmanlar
+> Sıcaklığı katman katman düşünür: soğuk havada sıcak bir montun altına tişört ya da bluz da önerir, her gün kazağa mahkûm kalmazsın. Ceket ince ise altına sıcak bir parça seçer.
 >
-> 🔁 Her gün farklı: “Bunu giydim” dediğin parçaları hatırlar ve sonraki günlerde başka parçaları öne çıkarır.
+> ♡ Favori kombinler
+> Beğendiğin kombini tek dokunuşla kaydet, istersen “Cuma ofis” gibi bir ad ver. Kombinlerim bölümünden tekrar giy ya da mankende gör.
 >
-> ☔ Yağmur uyarısı: Yağış ihtimali yüksekse şemsiyeni hatırlatır.
+> 👗 Mankende dene
+> Sana en yakın mankeni seç; önerilen kombini onun üzerinde gör. Her ay ücretsiz deneme hakkın var.
 >
-> 🔒 Gizlilik: Fotoğrafların yalnızca sana açık, özel bir depoda tutulur. Reklam ve izleme yok. Hesabını ve tüm verilerini istediğin an uygulamadan silebilirsin.
+> 🔁 Her gün farklı
+> “Bunu giydim” dediğin parçaları hatırlar ve sonraki günlerde başka parçaları öne çıkarır.
+>
+> ☔ Hava durumuna hazır
+> Yağış ihtimali yüksekse şemsiyeni hatırlatır. Hava durumu alınamadığında bile mevsime uygun bir öneri gösterir.
+>
+> 🌍 Türkçe ve İngilizce
+> Uygulama telefonunun diline göre Türkçe ya da İngilizce açılır; sıcaklık birimi de ayarlarına uyar.
+>
+> 🔒 Gizlilik
+> Fotoğrafların yalnızca sana açık, özel bir depoda tutulur. Reklam ve izleme yok. Hesabını ve tüm verilerini istediğin an uygulamadan silebilirsin.
+>
+> Gardırobunu birkaç parçayla başlat, ilk kombinini hemen gör!
 
-**Kategori:** Yaşam Tarzı · **Etiketler:** moda, gardırop, kombin, hava durumu
+**Kategori:** Yaşam Tarzı · **Etiketler:** moda, gardırop, kombin, hava durumu, stil
 
 ## English store listing (en-US)
 
 Play Console → **Grow users → Store presence → Main store listing → Manage translations → Add your own translations → English (United States) – en-US**.
 
-**App name:**
-> AI Outfit Planner
+**App name (max 30 characters, optional change):**
+> AI Outfit Planner – Stylist
 
 **Short description (max 80 characters):**
-> Digitize your closet and get weather-ready outfits from an AI stylist.
+> What to wear today? AI outfits from your own closet, matched to the weather.
 
 **Full description:**
-> Your closet, in your pocket — with AI Outfit Planner!
+> What should I wear today? AI Outfit Planner builds outfits from the clothes you already own, matched to today's weather and where you're going.
 >
-> 👕 Digital closet: Snap a photo of your clothes or pick one from your gallery, then tag the category, color, season and warmth in a few taps.
+> 👕 Digital closet
+> Snap a photo of your clothes or pick one from your gallery, then tag the category, color, season and warmth in a few taps. Your wardrobe, always in your pocket.
 >
-> ✨ AI stylist: Picks a color-coordinated outfit from your own closet for today’s weather and where you’re going (casual, school, work, party, sport, date) — and tells you why. Not feeling it? Get another outfit with one tap.
+> ✨ AI stylist
+> Picks a color-coordinated outfit from your own closet for today's weather and the occasion (casual, school, work, party, sport, date) — and tells you why. Not feeling it? Get another outfit with one tap.
 >
-> 👗 Try it on a mannequin: Choose the mannequin closest to you and see the suggested outfit on it.
+> 🧥 Smart layering
+> Thinks in layers: on a cold day it can put a T-shirt or blouse under a warm coat, so you're not stuck in a sweater every day. If your jacket is light, it picks a warmer piece underneath.
 >
-> 🔁 Something new every day: Remembers what you wore and brings other pieces forward in the following days.
+> ♡ Favorite outfits
+> Save an outfit you love with one tap and give it a name like "Friday office". Wear it again or try it on from My outfits.
 >
-> ☔ Rain alert: Reminds you to grab an umbrella when rain is likely.
+> 👗 Try it on a mannequin
+> Choose the mannequin closest to you and see the suggested outfit on it. Free try-ons every month.
 >
-> 🌡️ Your units: Celsius or Fahrenheit, based on your phone’s settings.
+> 🔁 Something new every day
+> Remembers what you wore and brings other pieces forward in the days that follow.
 >
-> 🔒 Privacy: Your photos are kept in private storage only you can access. No ads, no tracking. Delete your account and all your data anytime from the app.
+> ☔ Weather-ready
+> Reminds you to grab an umbrella when rain is likely, and still suggests a seasonal outfit if the weather can't be loaded.
+>
+> 🌍 English and Turkish
+> The app follows your phone's language, and temperatures use your preferred unit (Celsius or Fahrenheit).
+>
+> 🔒 Privacy
+> Your photos are kept in private storage only you can access. No ads, no tracking. Delete your account and all your data anytime from the app.
+>
+> Add a few pieces to your closet and see your first outfit right away!
 
 **Privacy policy URL (English):** https://ceydailbilgi.github.io/ai-outfit-planner/privacy-policy-en.html

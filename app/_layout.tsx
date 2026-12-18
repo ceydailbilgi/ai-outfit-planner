@@ -7,6 +7,7 @@ import { StyleSheet, Text, View } from 'react-native';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
 import ConsentScreen from '../src/components/ConsentScreen';
 import { hasConsent } from '../src/lib/consent';
+import { onConsentRequired } from '../src/lib/consentEvents';
 import { isSupabaseConfigured, supabase } from '../src/lib/supabase';
 import { colors } from '../src/theme';
 import { t } from '../src/i18n';
@@ -29,13 +30,20 @@ export default function RootLayout() {
     hasConsent()
       .then((ok) => active && setConsentState({ user: userId, ok }))
       .catch((e) => {
-        // Tablo henüz yoksa ya da bağlantı hatasında kullanıcıyı kilitleme
+        // Kontrol yapılamazsa rıza varmış sayılmaz: onay ekranı gösterilir (KVKK).
+        // Kullanıcı zaten onay verdiyse ekrandaki "Devam" kaydı tekrarlamaz, yalnızca geçer.
         console.warn('consent check failed', e?.message);
-        if (active) setConsentState({ user: userId, ok: true });
+        if (active) setConsentState({ user: userId, ok: false });
       });
     return () => {
       active = false;
     };
+  }, [userId]);
+
+  // Sunucu "açık rıza gerekli" derse (ör. rıza başka cihazdan geri çekildi) onay ekranını göster.
+  useEffect(() => {
+    if (!userId) return;
+    return onConsentRequired(() => setConsentState({ user: userId, ok: false }));
   }, [userId]);
 
   useEffect(() => {

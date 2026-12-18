@@ -1,5 +1,6 @@
 import Ionicons from '@expo/vector-icons/Ionicons';
 import { Image } from 'expo-image';
+import { router, useLocalSearchParams } from 'expo-router';
 import { useState } from 'react';
 import { Alert, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
@@ -15,11 +16,16 @@ export default function AddScreen() {
   const [image, setImage] = useState<PickedImage | null>(null);
   const [form, setForm] = useState<ClosetItemInput>(EMPTY_FORM);
   const [saving, setSaving] = useState(false);
+  // Bugün ekranındaki "ilk kombin" adımlarından gelindiyse kategori önceden seçili olur.
+  const { category } = useLocalSearchParams<{ category?: string }>();
 
   const choose = async (source: 'camera' | 'library') => {
     try {
       const picked = await pickImage(source);
-      if (picked) setImage(picked);
+      if (picked) {
+        setImage(picked);
+        if (category) setForm((f) => (f.category ? f : { ...f, category }));
+      }
     } catch (error: any) {
       Alert.alert(t('add.photo'), error?.message || t('add.photoFailed'));
     }
@@ -41,6 +47,7 @@ export default function AddScreen() {
       const path = await uploadImage(data.user.id, image.base64);
       await insertItem(path, { ...form, sub_category: form.sub_category.trim(), color: form.color.trim() });
       reset();
+      if (category) router.setParams({ category: undefined });
       Alert.alert(t('add.saved'), t('add.savedText'));
     } catch (error: any) {
       Alert.alert(t('common.error'), error?.message || t('add.failed'));

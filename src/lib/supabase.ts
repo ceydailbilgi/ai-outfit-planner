@@ -2,6 +2,7 @@ import 'react-native-url-polyfill/auto';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { createClient } from '@supabase/supabase-js';
 import { AppState, Platform } from 'react-native';
+import { requireConsentAgain } from './consentEvents';
 
 const supabaseUrl = process.env.EXPO_PUBLIC_SUPABASE_URL || '';
 // Yeni "publishable" anahtar varsa onu, yoksa eski anon anahtarı kullan.
@@ -33,6 +34,7 @@ export async function functionErrorMessage(error: unknown, fallback: string): Pr
   if (context && typeof context.json === 'function') {
     try {
       const body = await context.json();
+      if (body?.code === 'CONSENT_REQUIRED') requireConsentAgain();
       if (body?.error) return String(body.error);
       if (body?.message) return String(body.message);
     } catch {

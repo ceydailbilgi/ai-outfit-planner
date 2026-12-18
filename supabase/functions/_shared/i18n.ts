@@ -9,6 +9,14 @@ export function langOf(value: unknown): Lang {
 
 const MESSAGES = {
   sessionRequired: { tr: 'Oturum gerekli.', en: 'Please sign in.' },
+  consentRequired: {
+    tr: 'Bu özellik için açık rızan gerekiyor. Uygulamayı kapatıp yeniden aç ve onay ekranını tamamla.',
+    en: 'This feature needs your explicit consent. Close and reopen the app and complete the consent screen.',
+  },
+  emailUnverified: {
+    tr: 'Mankende deneme için önce e-posta adresini doğrula.',
+    en: 'Please verify your email address before using try-on.',
+  },
   badRequest: { tr: 'Geçersiz istek.', en: 'Invalid request.' },
   closetReadFailed: { tr: 'Gardırop okunamadı.', en: 'Could not read your closet.' },
   closetTooSmall: {

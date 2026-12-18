@@ -115,3 +115,36 @@ test('isLayer: dış giyim ve hırka/ceket gibi üstler katmandır', () => {
   assert.ok(!isLayer({ category: 'top', sub_category: 'T-shirt' }));
   assert.ok(!isLayer({ category: 'bottom', sub_category: 'ceket' }));
 });
+
+test('soğukta sıcak montun altına tişört de önerebilir (katmanlı sıcaklık)', () => {
+  const items = [
+    item('tisort', 'top', 1, { sub_category: 'tişört' }),
+    item('bluz', 'top', 2, { sub_category: 'bluz' }),
+    item('kazak', 'top', 4, { sub_category: 'kazak' }),
+    item('jean', 'bottom', 4),
+    item('mont', 'outerwear', 5, { sub_category: 'mont' }),
+    item('bot', 'shoes', 4),
+  ];
+  const tops = new Set<string>();
+  for (let i = 0; i < 60; i++) {
+    const outfit = buildOutfit(items, { feelsLike: 5, precipitationProbability: 0 }, { today });
+    const ids = outfit.pieces.map((p) => p.item.id);
+    assert.ok(ids.includes('mont'), `mont olmalı: ${ids}`);
+    tops.add(outfit.pieces.find((p) => p.slot === 'top')!.item.id);
+  }
+  assert.ok(tops.has('tisort') || tops.has('bluz'), `hafif üst hiç seçilmedi: ${[...tops]}`);
+  assert.ok(tops.has('kazak'), `kazak da seçilebilmeli: ${[...tops]}`);
+});
+
+test('dış katman yetersizse (ince hırka) soğukta sıcak üst seçer', () => {
+  const items = [
+    item('tisort', 'top', 1),
+    item('kazak', 'top', 5),
+    item('jean', 'bottom', 4),
+    item('hirka', 'top', 2, { sub_category: 'hırka' }),
+  ];
+  for (let i = 0; i < 20; i++) {
+    const outfit = buildOutfit(items, { feelsLike: 2, precipitationProbability: 0 }, { today });
+    assert.equal(outfit.pieces.find((p) => p.slot === 'top')?.item.id, 'kazak');
+  }
+});
